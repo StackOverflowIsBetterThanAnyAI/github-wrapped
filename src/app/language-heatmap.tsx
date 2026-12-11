@@ -181,7 +181,13 @@ export default function LanguageHeatmap({
                                             }`}
                                         >
                                             {showNumbers &&
-                                                (v ? compact(v) : '–')}
+                                                (v ? (
+                                                    compact(v)
+                                                ) : (
+                                                    <span className="text-muted">
+                                                        -
+                                                    </span>
+                                                ))}
                                         </span>
                                         <span className="sr-only">
                                             {nf.format(v)} lines
