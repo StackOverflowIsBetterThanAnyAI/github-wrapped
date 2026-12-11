@@ -189,7 +189,22 @@ export const analyseRepository = async (
     emails: Set<string>
 ) => {
     const dir = join(workDir, repo.nameWithOwner.replace('/', '__'))
-    const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+    const config: [string, string][] = [['credential.helper', '']]
+    if (token) {
+        const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
+        config.push(['http.extraHeader', `Authorization: Basic ${basic}`])
+    }
+    const env = {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: '0',
+        GIT_CONFIG_COUNT: String(config.length),
+        ...Object.fromEntries(
+            config.flatMap(([key, value], i) => [
+                [`GIT_CONFIG_KEY_${i}`, key],
+                [`GIT_CONFIG_VALUE_${i}`, value],
+            ])
+        ),
+    }
     try {
         // only the history of the period, but of every branch; it starts a month early, so the
         // commits at the cut-off (which lose their parents) lie before the period
@@ -201,7 +216,7 @@ export const analyseRepository = async (
                 '--quiet',
                 '--no-single-branch',
                 `--shallow-since=${CLONE_SINCE}`,
-                `https://${token ? `x-access-token:${token}@` : ''}github.com/${repo.nameWithOwner}.git`,
+                `https://github.com/${repo.nameWithOwner}.git`,
                 dir,
             ],
             { env, maxBuffer: 64 * 1024 ** 2 }
