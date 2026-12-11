@@ -45,7 +45,6 @@ export type CodeSummary = {
     }
     messages: {
         averageLength: number
-        fixes: number
         emojis: number
         topWords: { word: string; count: number }[]
         longest: CommitRef | null
@@ -151,7 +150,6 @@ export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
     const coAuthors = new Map<string, number>()
     let added = 0
     let deleted = 0
-    let fixes = 0
     let emojis = 0
     let messageLength = 0
     let biggest: CommitRecord | null = null
@@ -193,9 +191,6 @@ export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
             (!shortest || subject.length < shortest.subject.trim().length)
         ) {
             shortest = c
-        }
-        if (/\b(bug|hot)?fix(es|ed|ing)?\b/i.test(subject)) {
-            fixes++
         }
         emojis += subject.match(EMOJI)?.length ?? 0
         for (const word of subject
@@ -259,7 +254,6 @@ export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
             averageLength: commits.length
                 ? Math.round(messageLength / commits.length)
                 : 0,
-            fixes,
             emojis,
             topWords: topN(words, 10, (word, count) => ({ word, count })),
             longest: longest ? ref(longest) : null,

@@ -684,8 +684,7 @@ const Content = ({
             <Section title="Commit messages">
                 <p className="text-sm text-muted">
                     {c.messages.averageLength} characters on average,{' '}
-                    {n(c.messages.fixes)} fix commits, {n(c.messages.emojis)}{' '}
-                    emojis.
+                    {n(c.messages.emojis)} emojis.
                 </p>
                 {!!c.messages.topWords.length && (
                     <TopWords words={c.messages.topWords} />
