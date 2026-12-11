@@ -92,7 +92,7 @@ export default function LanguageHeatmap({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <h3 className="text-sm text-muted">
+                <h3 className="font-semibold">
                     Lines written per language and month
                 </h3>
                 {/* the colors alone are not enough to read exact values (1.4.11), so they can be shown */}

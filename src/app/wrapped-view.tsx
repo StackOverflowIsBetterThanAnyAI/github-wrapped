@@ -55,7 +55,7 @@ const Bars = ({
     const List = ranked ? 'ol' : 'ul'
     return (
         <div className="flex flex-col gap-2">
-            <h3 className={hideHeading ? 'sr-only' : 'text-sm text-muted'}>
+            <h3 className={hideHeading ? 'sr-only' : 'font-semibold'}>
                 {heading}
             </h3>
             <List
@@ -81,11 +81,9 @@ const Bars = ({
                         </span>
                         <span
                             aria-hidden="true"
-                            // with a second line under the label, the bar is a bit taller
                             className={`rounded bg-accent ${item.note ? 'h-6' : 'h-3'}`}
                             style={{ width: `${(item.value / max) * 100}%` }}
                         />
-                        {/* a little more room between the longest bar and its number */}
                         <span className="pl-2 text-right tabular-nums">
                             {n(item.value)}
                             <span className="sr-only"> {unit}</span>
@@ -103,20 +101,10 @@ const TopWords = ({ words }: { words: { word: string; count: number }[] }) => {
     const rest = words.slice(3)
     return (
         <div className="flex flex-col gap-4">
-            <h3 className="text-sm text-muted">Most used words</h3>
-            <ol className="grid gap-4 sm:grid-cols-3">
+            <h3 className="font-semibold">Most used words</h3>
+            <ol className="grid gap-6 sm:grid-cols-3">
                 {podium.map((w, i) => (
-                    <li
-                        key={w.word}
-                        // the winner gets the strongest tint; on the light tints, text stays above 4.5:1
-                        className={`flex flex-col gap-1 rounded-lg border p-4 ${
-                            i
-                                ? 'border-zinc-200 bg-accent/5 dark:border-zinc-800'
-                                : 'border-accent bg-accent/10'
-                        }`}
-                    >
-                        {/* rank badge: the winner filled, places 2 and 3 outlined; the number in
-                            the page background color on the accent is above 4.5:1 in both modes */}
+                    <li key={w.word} className="flex flex-col gap-1">
                         <span
                             aria-hidden="true"
                             className={`flex size-8 items-center justify-center rounded-full border-2 border-accent text-sm font-bold ${
@@ -311,8 +299,6 @@ const RepositoryLink = ({ name }: { name: string }) => {
             className="inline-block font-semibold underline underline-offset-2 hover:decoration-2"
         >
             {owner}/<wbr />
-            {/* keeps the name and the icon together, so the line breaks after the slash;
-                very long names may still break anywhere so they never overflow */}
             <span className={repo.length <= 30 ? 'whitespace-nowrap' : ''}>
                 {repo}
                 <ExternalLinkIcon className="ml-1 inline-block" />
@@ -379,7 +365,6 @@ export default function WrappedView() {
 
     return (
         <div className="flex flex-col gap-14">
-            {/* stays in place in every state, so changes are announced (4.1.3) */}
             <p role="status" className="sr-only">
                 {announcement(state)}
             </p>
@@ -432,7 +417,6 @@ const Content = ({
                           ? `Counting your lines of code: ${p.done} of ${p.total} repositories…`
                           : 'Looking for your repositories…'}
                 </p>
-                {/* dots until the repositories are known, then the meter shows the real progress */}
                 {!p?.total && <LoadingDots />}
                 {!!p?.total && (
                     <div
@@ -527,7 +511,6 @@ const Content = ({
                         value: l.added,
                     }))}
                 />
-                {/* the count belongs to the top project, so the two stay close together */}
                 <div className="flex flex-col gap-2">
                     <p className="text-sm text-muted">
                         {c.repositoriesScanned} repositories analysed
@@ -597,9 +580,7 @@ const Content = ({
             </Section>
 
             <Section title="When you code">
-                {/* three charts in one section: more room between them than between heading and chart */}
                 <div className="flex flex-col gap-10">
-                    {/* the chart is for sighted users; the table below carries the same numbers (1.1.1) */}
                     <div aria-hidden="true">
                         <div className="flex h-24 items-end gap-0.5">
                             {c.hours.map((v, hour) => (
@@ -612,7 +593,6 @@ const Content = ({
                                 />
                             ))}
                         </div>
-                        {/* each label starts where its hour's bar starts; 23:00 ends with the last bar */}
                         <div className="relative mt-1 h-4 text-xs text-muted">
                             {[0, 6, 12, 18].map((hour) => (
                                 <span
@@ -702,10 +682,10 @@ const Content = ({
             </Section>
 
             <Section title="Commit messages">
-                <p>
-                    {c.messages.averageLength} characters on average,
-                    &quot;fix&quot; {n(c.messages.fixes)} times,{' '}
-                    {n(c.messages.emojis)} emojis.
+                <p className="text-sm text-muted">
+                    {c.messages.averageLength} characters on average,{' '}
+                    {n(c.messages.fixes)} fix commits, {n(c.messages.emojis)}{' '}
+                    emojis.
                 </p>
                 {!!c.messages.topWords.length && (
                     <TopWords words={c.messages.topWords} />
