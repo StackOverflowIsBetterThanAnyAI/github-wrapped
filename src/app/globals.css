@@ -72,6 +72,11 @@ body {
    white ring on white. The ring follows the element's corners, so links and buttons get a small
    radius; elements with their own radius (rounded-lg) keep it. */
 @layer base {
+    /* keeps the space for the scrollbar, so the layout does not shift when the report gets long enough to scroll */
+    html {
+        scrollbar-gutter: stable;
+    }
+
     a,
     button {
         border-radius: 0.25rem;

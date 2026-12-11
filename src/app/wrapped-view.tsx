@@ -1,5 +1,6 @@
 'use client'
 
+import { FetchLoading } from 'fetch-loading'
 import { useCallback, useEffect, useState } from 'react'
 import ExternalLinkIcon from '@/components/external-link-icon'
 import { commitsBetween, DAY_TIMES } from '@/lib/day-times'
@@ -333,6 +334,11 @@ const Section = ({
     </section>
 )
 
+// decorative: the status paragraph in WrappedView announces the phase, so no second live region
+const LoadingDots = () => (
+    <FetchLoading aria-hidden="true" theme="var(--accent)" />
+)
+
 // what screen readers announce; progress is not repeated every 2 seconds, only phase changes
 const announcement = (state: JobState | null) => {
     if (!state) {
@@ -390,7 +396,12 @@ const Content = ({
     load: (method?: 'GET' | 'POST') => void
 }) => {
     if (!state) {
-        return <p aria-hidden="true">Loading…</p>
+        return (
+            <div aria-hidden="true" className="flex flex-col gap-4">
+                <p>Loading…</p>
+                <LoadingDots />
+            </div>
+        )
     }
 
     if (state.status === 'error') {
@@ -421,7 +432,9 @@ const Content = ({
                           ? `Counting your lines of code: ${p.done} of ${p.total} repositories…`
                           : 'Looking for your repositories…'}
                 </p>
-                {p && p.total > 0 && (
+                {/* dots until the repositories are known, then the meter shows the real progress */}
+                {!p?.total && <LoadingDots />}
+                {!!p?.total && (
                     <div
                         role="progressbar"
                         aria-label="Repositories analysed"
