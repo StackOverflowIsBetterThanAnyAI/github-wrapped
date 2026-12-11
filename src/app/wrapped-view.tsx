@@ -39,8 +39,11 @@ const Bars = ({
     hideHeading = false,
     ranked = false,
     unit,
+    columns,
     items,
 }: {
+    // optional column headings above the list
+    columns?: { label: string; value: string }
     heading: string
     // hidden when the section heading already says what the list is
     hideHeading?: boolean
@@ -54,20 +57,34 @@ const Bars = ({
 }) => {
     const max = Math.max(...items.map((item) => item.value), 1)
     const List = ranked ? 'ol' : 'ul'
+    // fits into 320 px (1.4.10): narrow rank, flexible label and bar
+    const grid = ranked
+        ? 'grid-cols-[2.5rem_minmax(0,7rem)_1fr_auto]'
+        : 'grid-cols-[minmax(0,7rem)_1fr_auto]'
     return (
         <div className="flex flex-col gap-2">
             <h3 className={hideHeading ? 'sr-only' : ''}>{heading}</h3>
+            {columns && (
+                <div
+                    aria-hidden="true"
+                    className={`grid gap-2 border-b border-zinc-200 pb-2 text-sm font-medium dark:border-zinc-800 ${grid}`}
+                >
+                    {ranked && <span>Rank</span>}
+                    <span>{columns.label}</span>
+                    <span />
+                    <span className="pl-2 text-right">{columns.value}</span>
+                </div>
+            )}
             <List
                 className={`flex flex-col gap-2 ${ranked ? '[counter-reset:rank]' : ''}`}
             >
                 {items.map((item) => (
                     <li
                         key={item.label}
-                        // fits into 320 px (1.4.10): narrow rank, flexible label and bar
-                        className={`grid items-center gap-2 text-sm ${
+                        className={`grid items-center gap-2 text-sm ${grid} ${
                             ranked
-                                ? "grid-cols-[1.5rem_minmax(0,7rem)_1fr_auto] [counter-increment:rank] before:text-muted before:content-[counter(rank)'.']"
-                                : 'grid-cols-[minmax(0,7rem)_1fr_auto]'
+                                ? "[counter-increment:rank] before:text-muted before:content-[counter(rank)'.']"
+                                : ''
                         }`}
                     >
                         <span className="wrap-break-word">
@@ -333,8 +350,7 @@ const RepositoryLink = ({ name }: { name: string }) => {
             rel="noopener noreferrer"
             aria-label={`${name} (opens in new tab)`}
             title={`${name} (opens in new tab)`}
-            // a single box, so a wrapped name still gets one focus ring around both lines
-            className="inline-block font-semibold underline underline-offset-2 hover:decoration-2"
+            className="inline-block underline underline-offset-2 hover:decoration-2"
         >
             {owner}/<wbr />
             <span className={repo.length <= 30 ? 'whitespace-nowrap' : ''}>
@@ -544,6 +560,7 @@ const Content = ({
                     heading="Top languages by lines written"
                     hideHeading
                     unit="lines"
+                    columns={{ label: 'Language', value: 'Lines written' }}
                     items={c.languages.map((l) => ({
                         label: l.language,
                         value: l.added,
