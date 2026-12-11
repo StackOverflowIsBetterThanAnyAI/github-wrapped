@@ -67,6 +67,25 @@ body {
     line-height: 1.6;
 }
 
+/* below the sm breakpoint every text size is 2px smaller, except text-xs, which stays at 12px;
+   in rem minus px, so the sizes still follow the font size set in the browser (1.4.4) */
+@media (width < 40rem) {
+    :root {
+        --text-sm: calc(0.875rem - 2px);
+        --text-base: calc(1rem - 2px);
+        --text-lg: calc(1.125rem - 2px);
+        --text-xl: calc(1.25rem - 2px);
+        --text-2xl: calc(1.5rem - 2px);
+        --text-3xl: calc(1.875rem - 2px);
+        --text-4xl: calc(2.25rem - 2px);
+        --text-5xl: calc(3rem - 2px);
+    }
+
+    body {
+        font-size: calc(1rem - 2px);
+    }
+}
+
 /* one focus style for every link and button (2.4.7): rounded, with room between ring and text.
    The page's text color, not currentColor, because a button with white text would otherwise get a
    white ring on white. The ring follows the element's corners, so links and buttons get a small
