@@ -112,7 +112,7 @@ export default function LanguageHeatmap({
                         : undefined
                 }
                 tabIndex={scrollable ? 0 : undefined}
-                className="overflow-x-auto"
+                className="relative overflow-x-auto"
             >
                 <table
                     id={tableId}
