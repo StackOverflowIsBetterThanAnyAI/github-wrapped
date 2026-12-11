@@ -3,6 +3,7 @@
 import { FetchLoading } from 'fetch-loading'
 import { useCallback, useEffect, useState } from 'react'
 import ExternalLinkIcon from '@/components/external-link-icon'
+import type { CommitRef } from '@/lib/analysis'
 import { commitsBetween, DAY_TIMES } from '@/lib/day-times'
 import type { JobState } from '@/lib/jobs'
 import { activeDays } from '@/lib/report'
@@ -55,9 +56,7 @@ const Bars = ({
     const List = ranked ? 'ol' : 'ul'
     return (
         <div className="flex flex-col gap-2">
-            <h3 className={hideHeading ? 'sr-only' : 'font-semibold'}>
-                {heading}
-            </h3>
+            <h3 className={hideHeading ? 'sr-only' : ''}>{heading}</h3>
             <List
                 className={`flex flex-col gap-2 ${ranked ? '[counter-reset:rank]' : ''}`}
             >
@@ -96,6 +95,45 @@ const Bars = ({
 }
 
 // the three most used words as a podium of cards, places 4 to 10 as a table below
+// shortest and longest commit message; a list of terms, so screen readers keep label and value together
+const MessageExtremes = ({
+    shortest,
+    longest,
+}: {
+    shortest: CommitRef | null
+    longest: CommitRef | null
+}) => {
+    const items = [
+        { label: 'Shortest message', commit: shortest },
+        { label: 'Longest message', commit: longest },
+    ].filter(
+        (item): item is { label: string; commit: CommitRef } => !!item.commit
+    )
+    if (!items.length) {
+        return null
+    }
+    return (
+        <dl className="grid gap-6 sm:grid-cols-2">
+            {items.map(({ label, commit }) => {
+                const subject = commit.subject.trim()
+                return (
+                    <div key={label} className="flex flex-col gap-1">
+                        <dt className="font-semibold">{label}</dt>
+                        <dd className="wrap-anywhere italic">
+                            &quot;{subject}&quot;
+                        </dd>
+                        <dd className="text-sm text-muted">
+                            {n(subject.length)}{' '}
+                            {subject.length === 1 ? 'character' : 'characters'},{' '}
+                            {date(commit.date)}
+                        </dd>
+                    </div>
+                )
+            })}
+        </dl>
+    )
+}
+
 const TopWords = ({ words }: { words: { word: string; count: number }[] }) => {
     const podium = words.slice(0, 3)
     const rest = words.slice(3)
@@ -686,6 +724,10 @@ const Content = ({
                     {c.messages.averageLength} characters on average,{' '}
                     {n(c.messages.emojis)} emojis.
                 </p>
+                <MessageExtremes
+                    shortest={c.messages.shortest}
+                    longest={c.messages.longest}
+                />
                 {!!c.messages.topWords.length && (
                     <TopWords words={c.messages.topWords} />
                 )}
