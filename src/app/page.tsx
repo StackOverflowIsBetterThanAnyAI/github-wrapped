@@ -49,7 +49,6 @@ async function Account({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
                         ? ' (including private repositories)'
                         : ' (public repositories only)'}
                 </span>
-                {/* at least 24 px high (2.5.8) */}
                 <button className="inline-flex min-h-6 items-center underline underline-offset-2 hover:decoration-2">
                     Sign out
                 </button>
@@ -63,14 +62,12 @@ async function Account({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
                     Sign-in failed. Please try again.
                 </p>
             )}
-            {/* text contrast, light / dark: normal 17.7 / 16.1, hover 10.4 / 12.0, active 7.7 / 6.8 */}
             <a
                 href="/api/auth/login"
                 className="rounded-lg bg-zinc-900 px-5 py-3 text-center font-medium text-white transition-colors hover:bg-zinc-700 active:bg-zinc-600 motion-reduce:transition-none dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:active:bg-zinc-400"
             >
                 Sign in with GitHub
             </a>
-            {/* text contrast, light / dark: normal 17.9 / 16.9, hover 16.3 / 12.7, active 14.1 / 8.9 */}
             <a
                 href="/api/auth/login?private=1"
                 className="rounded-lg border border-zinc-300 px-5 py-3 text-center font-medium transition-colors hover:bg-zinc-100 active:bg-zinc-200 motion-reduce:transition-none dark:border-zinc-700 dark:hover:bg-zinc-800 dark:active:bg-zinc-700"

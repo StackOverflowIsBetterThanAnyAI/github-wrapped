@@ -95,7 +95,6 @@ export default function LanguageHeatmap({
                 <h3 className="font-semibold">
                     Lines written per language and month
                 </h3>
-                {/* the colors alone are not enough to read exact values (1.4.11), so they can be shown */}
                 <button
                     type="button"
                     aria-pressed={showNumbers}
@@ -106,11 +105,6 @@ export default function LanguageHeatmap({
                     {showNumbers ? 'Show colors' : 'Show numbers'}
                 </button>
             </div>
-
-            {/* both views share one fixed grid, wide enough for the numbers, so switching never
-                changes the size. On phones it scrolls sideways, which data tables may (1.4.10);
-                only then it becomes a named, focusable region, so keyboard users can scroll it
-                with the arrow keys (2.1.1). Where nothing scrolls, it is no extra tab stop. */}
             <div
                 ref={scrollRef}
                 role={scrollable ? 'region' : undefined}
@@ -140,7 +134,6 @@ export default function LanguageHeatmap({
                                     scope="col"
                                     className="pb-1 text-center font-normal text-muted"
                                 >
-                                    {/* one letter on phones, three from tablets on */}
                                     <span
                                         aria-hidden="true"
                                         className="sm:hidden"
@@ -172,7 +165,6 @@ export default function LanguageHeatmap({
                                         key={MONTHS[m]}
                                         className="p-0.5 text-center tabular-nums"
                                     >
-                                        {/* the same box in both views, so the height stays */}
                                         <span
                                             aria-hidden="true"
                                             title={`${row.language}, ${MONTHS[m]}: ${nf.format(v)} lines`}
