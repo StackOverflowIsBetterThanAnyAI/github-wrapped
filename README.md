@@ -1,36 +1,22 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GitHub Wrapped
 
-## Getting Started
+A year in review for GitHub, in the style of Spotify Wrapped. Period: January 1 to December 14 of the year, the same for everyone.
 
-First, run the development server:
+## What is calculated
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **GitHub API** (`src/lib/activity.ts`): contribution calendar, issues, pull requests (opened and merged), reviews, comments, stars received and given, new repositories
+- **Git** (`src/lib/commits.ts`): every repository with pushes in the period is cloned with `--shallow-since`, **all branches** except bot branches (`dependabot/*`, `renovate/*`, …). Own commits are matched by verified email addresses; duplicates from forks and rebases are removed.
+- **Analysis** (`src/lib/analysis.ts`): top 10 languages by lines written, top project, hours and weekdays, highlights, commit messages
+- **Streak** (`src/lib/streak.ts`): a day counts if GitHub's contribution calendar shows a contribution **or** there is an own commit on any branch.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Create an **OAuth App** at https://github.com/settings/developers with the redirect URI `http://localhost:3000/api/auth/callback`
+2. Copy `.env.example` to `.env.local` and fill in client ID, client secret and `SESSION_SECRET`
+3. `npm install` and `npm run dev`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To test without the website: `GITHUB_TOKEN=<token> npm run analyze` writes the report to `.cache/cli-report.json`.
 
-## Learn More
+## Hosting
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Cloning takes minutes for larger accounts, so the app needs a long-running Node server (`npm run build && npm start`, e.g. in a container), not serverless functions. Results are cached in `.cache/`.

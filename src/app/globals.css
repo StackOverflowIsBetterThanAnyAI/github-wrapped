@@ -1,26 +1,89 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
+/* all colors meet WCAG 2.2 AA against the page background:
+   text at least 4.5:1, graphics (bars) at least 3:1, in light and dark mode */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+    --background: #ffffff;
+    --foreground: #171717;
+    /* secondary text: zinc-600, 7.7:1 */
+    --muted: var(--color-zinc-600);
+    /* error text: red-700, 6.4:1 */
+    --danger: var(--color-red-700);
+    /* bars and progress: blue-600, 5.3:1 */
+    --accent: var(--color-blue-600);
+    /* heatmap steps from the profile README: empty, then light to dark */
+    --heat-0: #eff2f5;
+    --heat-1: #b7d3f6;
+    --heat-2: #6da7ec;
+    --heat-3: #2a78d6;
+    --heat-4: #1c5cab;
+    --heat-5: #0d366b;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-muted: var(--muted);
+    --color-danger: var(--danger);
+    --color-accent: var(--accent);
+    --color-heat-0: var(--heat-0);
+    --color-heat-1: var(--heat-1);
+    --color-heat-2: var(--heat-2);
+    --color-heat-3: var(--heat-3);
+    --color-heat-4: var(--heat-4);
+    --color-heat-5: var(--heat-5);
+    /* the small text sizes get a little more line height as well */
+    --text-xs--line-height: 1.5;
+    --text-sm--line-height: 1.6;
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+    :root {
+        --background: #0a0a0a;
+        --foreground: #ededed;
+        /* zinc-400, 7.6:1 */
+        --muted: var(--color-zinc-400);
+        /* red-400, 6.9:1 */
+        --danger: var(--color-red-400);
+        /* blue-500, 5.3:1 */
+        --accent: var(--color-blue-500);
+        /* in dark mode, more lines get lighter */
+        --heat-0: #161b22;
+        --heat-1: #184f95;
+        --heat-2: #256abf;
+        --heat-3: #3987e5;
+        --heat-4: #6da7ec;
+        --heat-5: #b7d3f6;
+    }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: Arial, Helvetica, sans-serif;
+    /* a little more air between lines of text */
+    line-height: 1.6;
+}
+
+/* one focus style for every link and button (2.4.7): rounded, with room between ring and text.
+   The page's text color, not currentColor, because a button with white text would otherwise get a
+   white ring on white. The ring follows the element's corners, so links and buttons get a small
+   radius; elements with their own radius (rounded-lg) keep it. */
+@layer base {
+    a,
+    button {
+        border-radius: 0.25rem;
+        cursor: pointer;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--foreground);
+        outline-offset: 4px;
+    }
 }

@@ -1,0 +1,711 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import ExternalLinkIcon from '@/components/external-link-icon'
+import { commitsBetween, DAY_TIMES } from '@/lib/day-times'
+import type { JobState } from '@/lib/jobs'
+import { activeDays } from '@/lib/report'
+import { longestBreak } from '@/lib/streak'
+import LanguageHeatmap from './language-heatmap'
+
+const nf = new Intl.NumberFormat('en-US')
+const n = (v: number) => nf.format(v)
+const date = (iso: string) =>
+    new Date(iso.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-US', {
+        timeZone: 'UTC',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    })
+const WEEKDAYS = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+]
+
+// buttons get at least 24×24 px (2.5.8)
+const TEXT_BUTTON =
+    'inline-flex min-h-6 items-center self-start underline underline-offset-2 hover:decoration-2'
+
+// a list with bars, e.g. languages by lines (ranked) or commits per weekday (in natural order)
+const Bars = ({
+    heading,
+    hideHeading = false,
+    ranked = false,
+    unit,
+    items,
+}: {
+    heading: string
+    // hidden when the section heading already says what the list is
+    hideHeading?: boolean
+    // numbered top list; the numbers come from a CSS counter, so they are neither copied twice
+    // nor duplicated for screen readers
+    ranked?: boolean
+    // read after each number by screen readers, e.g. "lines"
+    unit: string
+    // note: a small second line under the label, e.g. a range of hours
+    items: { label: string; note?: string; value: number }[]
+}) => {
+    const max = Math.max(...items.map((item) => item.value), 1)
+    const List = ranked ? 'ol' : 'ul'
+    return (
+        <div className="flex flex-col gap-2">
+            <h3 className={hideHeading ? 'sr-only' : 'text-sm text-muted'}>
+                {heading}
+            </h3>
+            <List
+                className={`flex flex-col gap-2 ${ranked ? '[counter-reset:rank]' : ''}`}
+            >
+                {items.map((item) => (
+                    <li
+                        key={item.label}
+                        // fits into 320 px (1.4.10): narrow rank, flexible label and bar
+                        className={`grid items-center gap-2 text-sm ${
+                            ranked
+                                ? "grid-cols-[1.5rem_minmax(0,7rem)_1fr_auto] [counter-increment:rank] before:text-muted before:content-[counter(rank)'.']"
+                                : 'grid-cols-[minmax(0,7rem)_1fr_auto]'
+                        }`}
+                    >
+                        <span className="wrap-break-word">
+                            {item.label}
+                            {item.note && (
+                                <span className="block text-xs text-muted">
+                                    {item.note}
+                                </span>
+                            )}
+                        </span>
+                        <span
+                            aria-hidden="true"
+                            // with a second line under the label, the bar is a bit taller
+                            className={`rounded bg-accent ${item.note ? 'h-6' : 'h-3'}`}
+                            style={{ width: `${(item.value / max) * 100}%` }}
+                        />
+                        {/* a little more room between the longest bar and its number */}
+                        <span className="pl-2 text-right tabular-nums">
+                            {n(item.value)}
+                            <span className="sr-only"> {unit}</span>
+                        </span>
+                    </li>
+                ))}
+            </List>
+        </div>
+    )
+}
+
+// the three most used words as a podium of cards, places 4 to 10 as a table below
+const TopWords = ({ words }: { words: { word: string; count: number }[] }) => {
+    const podium = words.slice(0, 3)
+    const rest = words.slice(3)
+    return (
+        <div className="flex flex-col gap-4">
+            <h3 className="text-sm text-muted">Most used words</h3>
+            <ol className="grid gap-4 sm:grid-cols-3">
+                {podium.map((w, i) => (
+                    <li
+                        key={w.word}
+                        // the winner gets the strongest tint; on the light tints, text stays above 4.5:1
+                        className={`flex flex-col gap-1 rounded-lg border p-4 ${
+                            i
+                                ? 'border-zinc-200 bg-accent/5 dark:border-zinc-800'
+                                : 'border-accent bg-accent/10'
+                        }`}
+                    >
+                        {/* rank badge: the winner filled, places 2 and 3 outlined; the number in
+                            the page background color on the accent is above 4.5:1 in both modes */}
+                        <span
+                            aria-hidden="true"
+                            className={`flex size-8 items-center justify-center rounded-full border-2 border-accent text-sm font-bold ${
+                                i ? 'text-accent' : 'bg-accent text-background'
+                            }`}
+                        >
+                            {i + 1}
+                        </span>
+                        <span className="sr-only">Place {i + 1}:</span>
+                        <span className="text-2xl font-bold wrap-anywhere">
+                            {w.word}
+                        </span>
+                        <span className="text-sm text-muted">
+                            {n(w.count)} times
+                        </span>
+                    </li>
+                ))}
+            </ol>
+            {!!rest.length && (
+                <table className="w-full max-w-md text-left text-sm">
+                    <caption className="sr-only">
+                        Most used words, places 4 to {words.length}
+                    </caption>
+                    <thead>
+                        <tr className="border-b border-zinc-200 dark:border-zinc-800">
+                            <th scope="col" className="w-12 pb-2 font-medium">
+                                Rank
+                            </th>
+                            <th scope="col" className="pb-2 font-medium">
+                                Word
+                            </th>
+                            <th
+                                scope="col"
+                                className="pb-2 text-right font-medium"
+                            >
+                                Times used
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rest.map((w, i) => (
+                            <tr
+                                key={w.word}
+                                className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-800"
+                            >
+                                <td className="py-2 text-muted tabular-nums">
+                                    {i + 4}
+                                </td>
+                                <th
+                                    scope="row"
+                                    className="py-2 font-normal wrap-anywhere"
+                                >
+                                    {w.word}
+                                </th>
+                                <td className="py-2 text-right tabular-nums">
+                                    {n(w.count)}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+        </div>
+    )
+}
+
+const shiftDay = (iso: string, days: number) => {
+    const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + days)
+    return d.toISOString().slice(0, 10)
+}
+
+// "Jan 13 – 20, 2026", "Jan 30 – Feb 5, 2026" or "Dec 30, 2025 – Jan 2, 2026"
+const dateRange = (from: string, to: string) => {
+    if (from === to) {
+        return date(from)
+    }
+    const fmt = (iso: string, options: Intl.DateTimeFormatOptions) =>
+        new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
+            timeZone: 'UTC',
+            ...options,
+        })
+    if (from.slice(0, 4) !== to.slice(0, 4)) {
+        return `${date(from)} – ${date(to)}`
+    }
+    // "20, 2026" is built by hand: the date formatter has no such format for day and year alone
+    const end =
+        from.slice(0, 7) === to.slice(0, 7)
+            ? `${Number(to.slice(8, 10))}, ${to.slice(0, 4)}`
+            : date(to)
+    return `${fmt(from, { month: 'short', day: 'numeric' })} – ${end}`
+}
+
+type Highlight = { label: string; when: string; details: string }
+
+// a table from tablets on; on phones, where three columns get too narrow, a list
+const Highlights = ({ items }: { items: Highlight[] }) => (
+    <>
+        <ul className="flex flex-col sm:hidden">
+            {items.map((item) => (
+                <li
+                    key={item.label}
+                    className="flex flex-col gap-1 border-b border-zinc-200 py-3 last:border-b-0 dark:border-zinc-800"
+                >
+                    <span className="font-medium">{item.label}</span>
+                    <span className="text-sm text-muted">{item.when}</span>
+                    <span className="wrap-anywhere">{item.details}</span>
+                </li>
+            ))}
+        </ul>
+        <table className="hidden w-full text-left sm:table">
+            <caption className="sr-only">Highlights of your year</caption>
+            <thead>
+                <tr className="border-b border-zinc-200 text-sm text-muted dark:border-zinc-800">
+                    <th scope="col" className="pr-4 pb-2 font-normal">
+                        Highlight
+                    </th>
+                    <th scope="col" className="pr-4 pb-2 font-normal">
+                        Date
+                    </th>
+                    <th scope="col" className="pb-2 font-normal">
+                        Details
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {items.map((item) => (
+                    <tr
+                        key={item.label}
+                        className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-800"
+                    >
+                        <th
+                            scope="row"
+                            className="py-3 pr-4 align-top font-medium whitespace-nowrap"
+                        >
+                            {item.label}
+                        </th>
+                        <td className="py-3 pr-4 align-top whitespace-nowrap">
+                            {item.when}
+                        </td>
+                        <td className="py-3 align-top wrap-anywhere">
+                            {item.details}
+                        </td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    </>
+)
+
+// one term of a <dl>: the label comes first for screen readers, the value is shown first
+const Stat = ({
+    label,
+    value,
+    note,
+    noteClassName = '',
+}: {
+    label: string
+    value: string | number
+    note?: string
+    // e.g. to hide the note on small screens
+    noteClassName?: string
+}) => (
+    <div className="flex flex-col gap-1.5 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+        <dt className="order-2 text-sm text-muted">{label}</dt>
+        <dd className="order-1 text-2xl font-bold">
+            {typeof value === 'number' ? n(value) : value}
+        </dd>
+        {note && (
+            <dd className={`order-3 text-xs text-muted ${noteClassName}`}>
+                {note}
+            </dd>
+        )}
+    </div>
+)
+
+const StatGrid = ({ children }: { children: React.ReactNode }) => (
+    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">{children}</dl>
+)
+
+// "owner/name" with a line break opportunity after the slash, opens in a new tab
+const RepositoryLink = ({ name }: { name: string }) => {
+    const [owner, repo] = name.split('/')
+    return (
+        <a
+            href={`https://github.com/${name}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${name} (opens in new tab)`}
+            title={`${name} (opens in new tab)`}
+            // a single box, so a wrapped name still gets one focus ring around both lines
+            className="inline-block font-semibold underline underline-offset-2 hover:decoration-2"
+        >
+            {owner}/<wbr />
+            {/* keeps the name and the icon together, so the line breaks after the slash;
+                very long names may still break anywhere so they never overflow */}
+            <span className={repo.length <= 30 ? 'whitespace-nowrap' : ''}>
+                {repo}
+                <ExternalLinkIcon className="ml-1 inline-block" />
+            </span>
+        </a>
+    )
+}
+
+const Section = ({
+    title,
+    children,
+}: {
+    title: string
+    children: React.ReactNode
+}) => (
+    <section className="flex flex-col gap-5">
+        <h2 className="text-xl font-semibold">{title}</h2>
+        {children}
+    </section>
+)
+
+// what screen readers announce; progress is not repeated every 2 seconds, only phase changes
+const announcement = (state: JobState | null) => {
+    if (!state) {
+        return 'Loading your year in review…'
+    }
+    if (state.status === 'error') {
+        return 'The analysis failed.'
+    }
+    if (state.status === 'done') {
+        return 'Your year in review is ready.'
+    }
+    if (state.phase === 'activity') {
+        return 'Fetching your contributions from GitHub…'
+    }
+    return state.progress
+        ? `Counting your lines of code in ${state.progress.total} repositories…`
+        : 'Looking for your repositories…'
+}
+
+export default function WrappedView() {
+    const [state, setState] = useState<JobState | null>(null)
+
+    const load = useCallback(async (method: 'GET' | 'POST' = 'GET') => {
+        const res = await fetch('/api/wrapped', { method })
+        if (res.ok) {
+            setState(await res.json())
+        }
+    }, [])
+
+    // loads once right away, then polls every 2 seconds while the analysis is running
+    useEffect(() => {
+        if (state && state.status !== 'running') {
+            return
+        }
+        const timer = setTimeout(() => load(), state ? 2000 : 0)
+        return () => clearTimeout(timer)
+    }, [state, load])
+
+    return (
+        <div className="flex flex-col gap-14">
+            {/* stays in place in every state, so changes are announced (4.1.3) */}
+            <p role="status" className="sr-only">
+                {announcement(state)}
+            </p>
+            <Content state={state} load={load} />
+        </div>
+    )
+}
+
+const Content = ({
+    state,
+    load,
+}: {
+    state: JobState | null
+    load: (method?: 'GET' | 'POST') => void
+}) => {
+    if (!state) {
+        return <p aria-hidden="true">Loading…</p>
+    }
+
+    if (state.status === 'error') {
+        return (
+            <div className="flex flex-col gap-4">
+                <p className="text-danger">
+                    The analysis failed: {state.error}
+                </p>
+                <button
+                    type="button"
+                    onClick={() => load('POST')}
+                    className={TEXT_BUTTON}
+                >
+                    Try again
+                </button>
+            </div>
+        )
+    }
+
+    if (state.status === 'running') {
+        const p = state.progress
+        return (
+            <div className="flex flex-col gap-4">
+                <p aria-hidden="true">
+                    {state.phase === 'activity'
+                        ? 'Fetching your contributions from GitHub…'
+                        : p
+                          ? `Counting your lines of code: ${p.done} of ${p.total} repositories…`
+                          : 'Looking for your repositories…'}
+                </p>
+                {p && p.total > 0 && (
+                    <div
+                        role="progressbar"
+                        aria-label="Repositories analysed"
+                        aria-valuemin={0}
+                        aria-valuemax={p.total}
+                        aria-valuenow={p.done}
+                        aria-valuetext={`${p.done} of ${p.total} repositories`}
+                        className="h-2 overflow-hidden rounded bg-zinc-200 dark:bg-zinc-800"
+                    >
+                        <div
+                            className="h-full bg-accent transition-all motion-reduce:transition-none"
+                            style={{ width: `${(p.done / p.total) * 100}%` }}
+                        />
+                    </div>
+                )}
+                {state.activity && (
+                    <p className="text-sm text-muted">
+                        Already done: {n(state.activity.contributions.total)}{' '}
+                        contributions, {n(state.activity.mergedPullRequests)}{' '}
+                        merged pull requests.
+                    </p>
+                )}
+            </div>
+        )
+    }
+
+    const { report: r } = state
+    const a = r.activity
+    const c = r.code
+    const h = c.highlights
+    const maxHour = Math.max(...c.hours, 1)
+    // from the same days as the streak, so cached reports get it right as well
+    const longestPause = longestBreak(activeDays(r))
+
+    const longestRange =
+        r.streak.longest.start && r.streak.longest.end
+            ? `${date(r.streak.longest.start)} to ${date(r.streak.longest.end)}`
+            : null
+
+    return (
+        <>
+            <Section title="Streak">
+                <StatGrid>
+                    <Stat
+                        label="Longest streak (days)"
+                        value={r.streak.longest.length}
+                        note={longestRange ?? undefined}
+                        // the tiles are too narrow on phones, so the range gets its own line there
+                        noteClassName="hidden sm:block"
+                    />
+                    <Stat
+                        label={`Active days out of ${r.streak.possibleDays}`}
+                        value={r.streak.activeDays}
+                    />
+                    <Stat
+                        label="Current streak (days)"
+                        note={`as of ${date(r.period.end)}`}
+                        value={r.streak.atPeriodEnd.length}
+                    />
+                </StatGrid>
+                {longestRange && (
+                    <p className="text-sm text-muted sm:hidden">
+                        Longest streak: {longestRange}
+                    </p>
+                )}
+            </Section>
+
+            <Section title="Code">
+                <StatGrid>
+                    <Stat
+                        label="Own commits (all branches)"
+                        value={c.commits}
+                        // merges add no code, so they are only mentioned
+                        note={
+                            c.merges === undefined
+                                ? undefined
+                                : `plus ${n(c.merges)} merge commits`
+                        }
+                    />
+                    <Stat label="Lines written" value={c.added} />
+                    <Stat label="Lines deleted" value={c.deleted} />
+                </StatGrid>
+                <Bars
+                    ranked
+                    heading="Top languages by lines written"
+                    hideHeading
+                    unit="lines"
+                    items={c.languages.map((l) => ({
+                        label: l.language,
+                        value: l.added,
+                    }))}
+                />
+                {/* the count belongs to the top project, so the two stay close together */}
+                <div className="flex flex-col gap-2">
+                    <p className="text-sm text-muted">
+                        {c.repositoriesScanned} repositories analysed
+                        {c.repositoriesSkipped
+                            ? `, ${c.repositoriesSkipped} skipped (larger than 1 GB)`
+                            : ''}
+                        .
+                    </p>
+                    {c.repositories[0] && (
+                        // the link sits on its own, with gaps that leave room for the focus ring
+                        <div className="flex flex-col items-start gap-3 wrap-break-word">
+                            <span>Project with the most lines:</span>
+                            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+                                <RepositoryLink name={c.repositories[0].name} />
+                                <span className="whitespace-nowrap">
+                                    ({n(c.repositories[0].added)} lines
+                                    {c.repositories[0].private
+                                        ? ', private'
+                                        : ''}
+                                    )
+                                </span>
+                            </span>
+                        </div>
+                    )}
+                </div>
+            </Section>
+
+            <Section title="Languages over the year">
+                {c.languageMonths ? (
+                    <LanguageHeatmap rows={c.languageMonths} />
+                ) : (
+                    <p className="text-sm text-muted">
+                        This report was calculated before this chart existed.
+                        Use &quot;Recalculate stats&quot; at the end of the page
+                        to see which language you wrote when.
+                    </p>
+                )}
+            </Section>
+
+            <Section title="Collaboration">
+                <StatGrid>
+                    <Stat
+                        label="Contributions on GitHub"
+                        value={a.contributions.total}
+                    />
+                    <Stat
+                        label="Pull requests opened"
+                        value={a.contributions.pullRequests}
+                    />
+                    <Stat
+                        label="Pull requests merged"
+                        value={a.mergedPullRequests}
+                    />
+                    <Stat label="Reviews" value={a.contributions.reviews} />
+                    <Stat
+                        label="Issues opened"
+                        value={a.contributions.issues}
+                    />
+                    <Stat label="Comments" value={a.comments} />
+                    <Stat label="Stars received" value={a.starsReceived} />
+                    <Stat label="Stars given" value={a.starsGiven} />
+                    <Stat
+                        label="New repositories"
+                        value={a.repositoriesCreated}
+                    />
+                </StatGrid>
+            </Section>
+
+            <Section title="When you code">
+                {/* three charts in one section: more room between them than between heading and chart */}
+                <div className="flex flex-col gap-10">
+                    {/* the chart is for sighted users; the table below carries the same numbers (1.1.1) */}
+                    <div aria-hidden="true">
+                        <div className="flex h-24 items-end gap-0.5">
+                            {c.hours.map((v, hour) => (
+                                <div
+                                    key={hour}
+                                    className="flex-1 rounded-t bg-accent"
+                                    style={{
+                                        height: `${(v / maxHour) * 100}%`,
+                                    }}
+                                />
+                            ))}
+                        </div>
+                        {/* each label starts where its hour's bar starts; 23:00 ends with the last bar */}
+                        <div className="relative mt-1 h-4 text-xs text-muted">
+                            {[0, 6, 12, 18].map((hour) => (
+                                <span
+                                    key={hour}
+                                    className="absolute"
+                                    style={{ left: `${(hour / 24) * 100}%` }}
+                                >
+                                    {hour}:00
+                                </span>
+                            ))}
+                            <span className="absolute right-0">23:00</span>
+                        </div>
+                    </div>
+                    <table className="sr-only">
+                        <caption>Commits per hour of the day</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Hour</th>
+                                <th scope="col">Commits</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {c.hours.map((v, hour) => (
+                                <tr key={hour}>
+                                    <th scope="row">{hour}:00</th>
+                                    <td>{v}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    <Bars
+                        heading="Commits by time of day (your local time)"
+                        unit="commits"
+                        // from the hours, so changed boundaries also apply to cached reports
+                        items={DAY_TIMES.map((t) => ({
+                            label: t.label,
+                            note: `${t.from}:00–${t.to}:00`,
+                            value: commitsBetween(c.hours, t.from, t.to),
+                        }))}
+                    />
+                    <Bars
+                        heading="Commits by weekday"
+                        unit="commits"
+                        items={c.weekdays.map((value, i) => ({
+                            label: WEEKDAYS[i],
+                            value,
+                        }))}
+                    />
+                </div>
+            </Section>
+
+            <Section title="Highlights">
+                <Highlights
+                    items={[
+                        h.firstCommit && {
+                            label: 'First commit',
+                            when: date(h.firstCommit.date),
+                            details: `"${h.firstCommit.subject}"`,
+                        },
+                        h.lastCommit && {
+                            label: 'Last commit',
+                            when: date(h.lastCommit.date),
+                            details: `"${h.lastCommit.subject}"`,
+                        },
+                        h.busiestDay && {
+                            label: 'Busiest day',
+                            when: date(h.busiestDay.date),
+                            details: `${n(h.busiestDay.commits)} commits`,
+                        },
+                        h.biggestCommit && {
+                            label: 'Biggest commit',
+                            when: date(h.biggestCommit.date),
+                            details: `"${h.biggestCommit.subject}" (+${n(h.biggestCommit.added)} / −${n(h.biggestCommit.deleted)} lines)`,
+                        },
+                        // from and to are the active days around the break, so the
+                        // break itself runs from the day after to the day before
+                        longestPause && {
+                            label: 'Longest break',
+                            when: dateRange(
+                                shiftDay(longestPause.from, 1),
+                                shiftDay(longestPause.to, -1)
+                            ),
+                            details: `${longestPause.days} days without any activity`,
+                        },
+                    ].filter((item): item is Highlight => !!item)}
+                />
+            </Section>
+
+            <Section title="Commit messages">
+                <p>
+                    {c.messages.averageLength} characters on average,
+                    &quot;fix&quot; {n(c.messages.fixes)} times,{' '}
+                    {n(c.messages.emojis)} emojis.
+                </p>
+                {!!c.messages.topWords.length && (
+                    <TopWords words={c.messages.topWords} />
+                )}
+            </Section>
+
+            <button
+                type="button"
+                onClick={() => load('POST')}
+                className={`${TEXT_BUTTON} text-sm`}
+            >
+                Recalculate stats
+            </button>
+        </>
+    )
+}
