@@ -15,7 +15,9 @@ export default function Home({ searchParams }: PageProps<'/'>) {
     return (
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-12 px-6 py-12">
             <header className="flex flex-col gap-3">
-                <h1 className="text-5xl font-bold">GitHub Wrapped {YEAR}</h1>
+                <h1 className="text-5xl font-bold leading-13">
+                    GitHub Wrapped {YEAR}
+                </h1>
                 <p className="text-muted">
                     Your year on GitHub, {formatDate(PERIOD_START)} to{' '}
                     {formatDate(PERIOD_END)}. The period is the same for
