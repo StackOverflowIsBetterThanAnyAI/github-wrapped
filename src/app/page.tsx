@@ -42,7 +42,6 @@ async function Account({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
             <form
                 action="/api/auth/logout"
                 method="post"
-                // the gaps leave room for the focus ring, so it never covers the text next to it
                 className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted"
             >
                 <span>
@@ -66,13 +65,13 @@ async function Account({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
             )}
             <a
                 href="/api/auth/login"
-                className="rounded-lg bg-zinc-900 px-5 py-3 text-center font-medium text-white transition-colors hover:bg-zinc-700 active:bg-zinc-600 motion-reduce:transition-none dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:active:bg-zinc-400"
+                className="rounded-lg bg-zinc-900 px-4 py-2 text-center font-medium text-white transition-colors hover:bg-zinc-700 active:bg-zinc-600 motion-reduce:transition-none dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:active:bg-zinc-400"
             >
                 Sign in with GitHub
             </a>
             <a
                 href="/api/auth/login?private=1"
-                className="rounded-lg border border-zinc-300 px-5 py-3 text-center font-medium transition-colors hover:bg-zinc-100 active:bg-zinc-200 motion-reduce:transition-none dark:border-zinc-700 dark:hover:bg-zinc-800 dark:active:bg-zinc-700"
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-center font-medium transition-colors hover:bg-zinc-100 active:bg-zinc-200 motion-reduce:transition-none dark:border-zinc-700 dark:hover:bg-zinc-800 dark:active:bg-zinc-700"
             >
                 Sign in with GitHub, including private repositories
             </a>
