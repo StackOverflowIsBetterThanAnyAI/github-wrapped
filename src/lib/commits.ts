@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { aiToolOf } from './ai-tools'
 import {
     IGNORED_BRANCHES,
     MAX_REPO_SIZE_KB,
@@ -18,14 +19,13 @@ export type CommitRecord = {
     sha: string
     repo: string
     private: boolean
-    // author date with the author's own UTC offset, e.g. 2026-03-04T23:12:00+01:00
     date: string
     subject: string
     coAuthors: string[]
+    aiTools: string[]
     added: number
     deleted: number
     languages: Record<string, { added: number; deleted: number }>
-    // a merge commit (e.g. "Merge pull request"): counts as activity, but adds no own code
     merge: boolean
 }
 
@@ -36,6 +36,13 @@ export type Repo = {
     isPrivate: boolean
     diskUsage: number | null
     pushedAt: string | null
+    description: string | null
+    homepageUrl: string | null
+    topics: string[]
+}
+
+type RepoNode = Omit<Repo, 'topics'> & {
+    repositoryTopics: { nodes: { topic: { name: string } }[] }
 }
 
 const CONCURRENCY = 4
@@ -48,7 +55,8 @@ const RS = '\x1e'
 const US = '\x1f'
 const GS = '\x1d'
 
-const REPO_FIELDS = 'nameWithOwner isPrivate diskUsage pushedAt'
+const REPO_FIELDS =
+    'nameWithOwner isPrivate diskUsage pushedAt description homepageUrl repositoryTopics(first: 20) { nodes { topic { name } } }'
 
 const listRepositories = async (token: string) => {
     const repos = new Map<string, Repo>()
@@ -66,7 +74,7 @@ const listRepositories = async (token: string) => {
     for (const [field, args] of sources) {
         let cursor: string | null = null
         do {
-            const data: { viewer: Record<string, Connection<Repo>> } =
+            const data: { viewer: Record<string, Connection<RepoNode>> } =
                 await graphql(
                     token,
                     `query($cursor: String) {
@@ -80,8 +88,11 @@ const listRepositories = async (token: string) => {
                     { cursor }
                 )
             const conn = data.viewer[field]
-            for (const repo of conn.nodes) {
-                repos.set(repo.nameWithOwner, repo)
+            for (const { repositoryTopics, ...repo } of conn.nodes) {
+                repos.set(repo.nameWithOwner, {
+                    ...repo,
+                    topics: repositoryTopics.nodes.map((t) => t.topic.name),
+                })
             }
             cursor = conn.pageInfo.hasNextPage ? conn.pageInfo.endCursor : null
         } while (cursor)
@@ -140,18 +151,23 @@ const parseLog = (
             continue
         }
 
+        const coAuthors = (trailers ?? '').split(GS).filter((t) => t.trim())
         const commit: CommitRecord = {
             sha,
             repo: repo.nameWithOwner,
             private: repo.isPrivate,
             date,
             subject,
-            coAuthors: trailers
-                ? trailers
-                      .split(GS)
-                      .map((t) => t.replace(/\s*<.*>$/, '').trim())
-                      .filter(Boolean)
-                : [],
+            coAuthors: coAuthors
+                .map((t) => t.replace(/\s*<.*>$/, '').trim())
+                .filter(Boolean),
+            aiTools: [
+                ...new Set(
+                    coAuthors
+                        .map(aiToolOf)
+                        .filter((tool): tool is string => !!tool)
+                ),
+            ],
             added: 0,
             deleted: 0,
             languages: {},
@@ -297,6 +313,7 @@ export const collectCommits = async (
     }
     return {
         commits,
+        repositories: new Map(todo.map((r) => [r.nameWithOwner, r])),
         repositoriesScanned: todo.length,
         repositoriesSkipped: repos.length - todo.length,
     }
