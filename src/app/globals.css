@@ -1,23 +1,47 @@
 @import 'tailwindcss';
 
+@custom-variant dark {
+    &:where([data-theme='dark'], [data-theme='dark'] *) {
+        @slot;
+    }
+    @media (prefers-color-scheme: dark) {
+        &:where(
+            html:not([data-theme='light']),
+            html:not([data-theme='light']) *
+        ) {
+            @slot;
+        }
+    }
+}
+
 /* all colors meet WCAG 2.2 AA against the page background:
    text at least 4.5:1, graphics (bars) at least 3:1, in light and dark mode */
 :root {
-    --background: #ffffff;
-    --foreground: #171717;
-    /* secondary text: zinc-600, 7.7:1 */
-    --muted: var(--color-zinc-600);
-    /* error text: red-700, 6.4:1 */
-    --danger: var(--color-red-700);
-    /* bars and progress: blue-600, 5.3:1 */
-    --accent: var(--color-blue-600);
-    /* heatmap steps from the profile README: empty, then light to dark */
-    --heat-0: #eff2f5;
-    --heat-1: #b7d3f6;
-    --heat-2: #6da7ec;
-    --heat-3: #2a78d6;
-    --heat-4: #1c5cab;
-    --heat-5: #0d366b;
+    color-scheme: light dark;
+    --background: light-dark(#ffffff, #0a0a0a);
+    --foreground: light-dark(#171717, #ededed);
+    /* secondary text: zinc-600, 7.7:1; dark: zinc-400, 7.6:1 */
+    --muted: light-dark(var(--color-zinc-600), var(--color-zinc-400));
+    /* error text: red-700, 6.4:1; dark: red-400, 6.9:1 */
+    --danger: light-dark(var(--color-red-700), var(--color-red-400));
+    /* bars and progress: blue-600, 5.3:1; dark: blue-500, 5.3:1 */
+    --accent: light-dark(var(--color-blue-600), var(--color-blue-500));
+    /* heatmap steps from the profile README: empty, then light to dark;
+       in dark mode, more lines get lighter */
+    --heat-0: light-dark(#eff2f5, #161b22);
+    --heat-1: light-dark(#b7d3f6, #184f95);
+    --heat-2: light-dark(#6da7ec, #256abf);
+    --heat-3: light-dark(#2a78d6, #3987e5);
+    --heat-4: light-dark(#1c5cab, #6da7ec);
+    --heat-5: light-dark(#0d366b, #b7d3f6);
+}
+
+[data-theme='light'] {
+    color-scheme: light;
+}
+
+[data-theme='dark'] {
+    color-scheme: dark;
 }
 
 @theme inline {
@@ -37,26 +61,6 @@
     --text-sm--line-height: 1.6;
     --font-sans: var(--font-geist-sans);
     --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --background: #0a0a0a;
-        --foreground: #ededed;
-        /* zinc-400, 7.6:1 */
-        --muted: var(--color-zinc-400);
-        /* red-400, 6.9:1 */
-        --danger: var(--color-red-400);
-        /* blue-500, 5.3:1 */
-        --accent: var(--color-blue-500);
-        /* in dark mode, more lines get lighter */
-        --heat-0: #161b22;
-        --heat-1: #184f95;
-        --heat-2: #256abf;
-        --heat-3: #3987e5;
-        --heat-4: #6da7ec;
-        --heat-5: #b7d3f6;
-    }
 }
 
 body {
