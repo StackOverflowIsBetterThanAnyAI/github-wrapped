@@ -4,9 +4,9 @@ A year in review for GitHub, in the style of Spotify Wrapped. Period: January 1 
 
 ## What is calculated
 
-- **GitHub API** (`src/lib/activity.ts`): contribution calendar, issues, pull requests (opened and merged), reviews, comments, stars received and given, new repositories
+- **GitHub API** (`src/lib/activity.ts`): contribution calendar, issues, pull requests (opened and merged), reviews, comments, stars received and given, new repositories, merged Dependabot pull requests
 - **Git** (`src/lib/commits.ts`): every repository with pushes in the period is cloned with `--shallow-since`, **all branches** except bot branches (`dependabot/*`, `renovate/*`, …). Own commits are matched by verified email addresses; duplicates from forks and rebases are removed.
-- **Analysis** (`src/lib/analysis.ts`): top 10 languages by lines written, top project, hours and weekdays, highlights, commit messages
+- **Analysis** (`src/lib/analysis.ts`): top 10 languages by lines written, top projects by lines and by commits, hours and weekdays, highlights, commit messages, topics per month (from the repository topics, weighted by own commits), commits with an AI tool as co-author (`src/lib/ai-tools.ts`)
 - **Streak** (`src/lib/streak.ts`): a day counts if GitHub's contribution calendar shows a contribution **or** there is an own commit on any branch.
 
 ## Setup

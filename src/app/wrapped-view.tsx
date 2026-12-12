@@ -2,13 +2,14 @@
 
 import { FetchLoading } from 'fetch-loading'
 import { useCallback, useEffect, useState } from 'react'
-import ExternalLinkIcon from '@/components/external-link-icon'
 import type { CommitRef } from '@/lib/analysis'
 import { commitsBetween, DAY_TIMES } from '@/lib/day-times'
 import type { JobState } from '@/lib/jobs'
 import { activeDays } from '@/lib/report'
 import { longestBreak } from '@/lib/streak'
 import LanguageHeatmap from './language-heatmap'
+import TopProject from './top-project'
+import TopicTimeline from './topic-timeline'
 
 const nf = new Intl.NumberFormat('en-US')
 const n = (v: number) => nf.format(v)
@@ -29,15 +30,15 @@ const WEEKDAYS = [
     'Sunday',
 ]
 
-// buttons get at least 24×24 px (2.5.8)
 const TEXT_BUTTON =
     'inline-flex min-h-6 items-center self-start underline underline-offset-2 hover:decoration-2'
 
-// a list with bars, e.g. languages by lines (ranked) or commits per weekday (in natural order)
 const Bars = ({
     heading,
     hideHeading = false,
     ranked = false,
+    start = 1,
+    max: scale,
     unit,
     columns,
     items,
@@ -50,14 +51,17 @@ const Bars = ({
     // numbered top list; the numbers come from a CSS counter, so they are neither copied twice
     // nor duplicated for screen readers
     ranked?: boolean
+    // first rank, for a list that continues another one
+    start?: number
+    // value of a full bar, if it is not the largest one in the list
+    max?: number
     // read after each number by screen readers, e.g. "lines"
     unit: string
     // note: a small second line under the label, e.g. a range of hours
     items: { label: string; note?: string; value: number }[]
 }) => {
-    const max = Math.max(...items.map((item) => item.value), 1)
+    const max = scale ?? Math.max(...items.map((item) => item.value), 1)
     const List = ranked ? 'ol' : 'ul'
-    // fits into 320 px (1.4.10): narrow rank, flexible label and bar
     const grid = ranked
         ? 'grid-cols-[2.5rem_minmax(0,7rem)_1fr_auto]'
         : 'grid-cols-[minmax(0,7rem)_1fr_auto]'
@@ -76,7 +80,10 @@ const Bars = ({
                 </div>
             )}
             <List
-                className={`flex flex-col gap-2 ${ranked ? '[counter-reset:rank]' : ''}`}
+                className="flex flex-col gap-2"
+                style={
+                    ranked ? { counterReset: `rank ${start - 1}` } : undefined
+                }
             >
                 {items.map((item) => (
                     <li
@@ -111,7 +118,6 @@ const Bars = ({
     )
 }
 
-// the three most used words as a podium of cards, places 4 to 10 as a table below
 // shortest and longest commit message; a list of terms, so screen readers keep label and value together
 const MessageExtremes = ({
     shortest,
@@ -155,11 +161,14 @@ const TopWords = ({ words }: { words: { word: string; count: number }[] }) => {
     const podium = words.slice(0, 3)
     const rest = words.slice(3)
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-8">
             <h3 className="font-semibold">Most used words</h3>
             <ol className="grid gap-6 sm:grid-cols-3">
                 {podium.map((w, i) => (
-                    <li key={w.word} className="flex flex-col gap-1">
+                    <li
+                        key={w.word}
+                        className="flex flex-col items-center gap-1 text-center"
+                    >
                         <span
                             aria-hidden="true"
                             className={`flex size-8 items-center justify-center rounded-full border-2 border-accent text-sm font-bold ${
@@ -179,48 +188,16 @@ const TopWords = ({ words }: { words: { word: string; count: number }[] }) => {
                 ))}
             </ol>
             {!!rest.length && (
-                <table className="w-full max-w-md text-left text-sm">
-                    <caption className="sr-only">
-                        Most used words, places 4 to {words.length}
-                    </caption>
-                    <thead>
-                        <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                            <th scope="col" className="w-12 pb-2 font-medium">
-                                Rank
-                            </th>
-                            <th scope="col" className="pb-2 font-medium">
-                                Word
-                            </th>
-                            <th
-                                scope="col"
-                                className="pb-2 text-right font-medium"
-                            >
-                                Times used
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rest.map((w, i) => (
-                            <tr
-                                key={w.word}
-                                className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-800"
-                            >
-                                <td className="py-2 text-muted tabular-nums">
-                                    {i + 4}
-                                </td>
-                                <th
-                                    scope="row"
-                                    className="py-2 font-normal wrap-anywhere"
-                                >
-                                    {w.word}
-                                </th>
-                                <td className="py-2 text-right tabular-nums">
-                                    {n(w.count)}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                <Bars
+                    ranked
+                    start={4}
+                    max={words[0].count}
+                    heading={`Places 4 to ${words.length}`}
+                    hideHeading
+                    unit="times"
+                    columns={{ label: 'Word', value: 'Times used' }}
+                    items={rest.map((w) => ({ label: w.word, value: w.count }))}
+                />
             )}
         </div>
     )
@@ -339,27 +316,6 @@ const Stat = ({
 const StatGrid = ({ children }: { children: React.ReactNode }) => (
     <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">{children}</dl>
 )
-
-// "owner/name" with a line break opportunity after the slash, opens in a new tab
-const RepositoryLink = ({ name }: { name: string }) => {
-    const [owner, repo] = name.split('/')
-    return (
-        <a
-            href={`https://github.com/${name}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${name} (opens in new tab)`}
-            title={`${name} (opens in new tab)`}
-            className="inline-block underline underline-offset-2 hover:decoration-2"
-        >
-            {owner}/<wbr />
-            <span className={repo.length <= 30 ? 'whitespace-nowrap' : ''}>
-                {repo}
-                <ExternalLinkIcon className="ml-1 inline-block" />
-            </span>
-        </a>
-    )
-}
 
 const Section = ({
     title,
@@ -480,7 +436,7 @@ const Content = ({
                         aria-valuemax={p.total}
                         aria-valuenow={p.done}
                         aria-valuetext={`${p.done} of ${p.total} repositories`}
-                        className="h-2 overflow-hidden rounded bg-zinc-200 dark:bg-zinc-800"
+                        className="my-1.5 h-3 overflow-hidden rounded bg-zinc-200 dark:bg-zinc-800"
                     >
                         <div
                             className="h-full bg-accent transition-all motion-reduce:transition-none"
@@ -503,6 +459,8 @@ const Content = ({
     const a = r.activity
     const c = r.code
     const h = c.highlights
+    const { byLines, byCommits } = c.topProjects
+    const sameProject = byLines?.name === byCommits?.name
     const maxHour = Math.max(...c.hours, 1)
     // from the same days as the streak, so cached reports get it right as well
     const longestPause = longestBreak(activeDays(r))
@@ -566,32 +524,46 @@ const Content = ({
                         value: l.added,
                     }))}
                 />
-                <div className="flex flex-col gap-2">
-                    <p className="text-sm text-muted">
-                        {c.repositoriesScanned} repositories analysed
-                        {c.repositoriesSkipped
-                            ? `, ${c.repositoriesSkipped} skipped (larger than 1 GB)`
-                            : ''}
-                        .
-                    </p>
-                    {c.repositories[0] && (
-                        // the link sits on its own, with gaps that leave room for the focus ring
-                        <div className="flex flex-col items-start gap-3 wrap-break-word">
-                            <span>Project with the most lines:</span>
-                            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-                                <RepositoryLink name={c.repositories[0].name} />
-                                <span className="whitespace-nowrap">
-                                    ({n(c.repositories[0].added)} lines
-                                    {c.repositories[0].private
-                                        ? ', private'
-                                        : ''}
-                                    )
-                                </span>
-                            </span>
+                <p className="text-sm text-muted">
+                    {c.repositoriesScanned} repositories analysed
+                    {c.repositoriesSkipped
+                        ? `, ${c.repositoriesSkipped} skipped (larger than 1 GB)`
+                        : ''}
+                    .
+                </p>
+            </Section>
+
+            {byLines && byCommits && (
+                <Section
+                    title={
+                        sameProject ? 'Your top project' : 'Your top projects'
+                    }
+                >
+                    {sameProject ? (
+                        <TopProject
+                            title="Most lines and most commits"
+                            project={byLines}
+                            rankedBy="lines"
+                            total={c.added}
+                        />
+                    ) : (
+                        <div className="flex flex-col gap-10">
+                            <TopProject
+                                title="Most lines written"
+                                project={byLines}
+                                rankedBy="lines"
+                                total={c.added}
+                            />
+                            <TopProject
+                                title="Most commits"
+                                project={byCommits}
+                                rankedBy="commits"
+                                total={c.commits}
+                            />
                         </div>
                     )}
-                </div>
-            </Section>
+                </Section>
+            )}
 
             <Section title="Languages over the year">
                 {c.languageMonths ? (
@@ -604,6 +576,25 @@ const Content = ({
                     </p>
                 )}
             </Section>
+
+            {!!c.topics.top.length && (
+                <Section title="Topics over the year">
+                    <div className="flex flex-col gap-10">
+                        <Bars
+                            ranked
+                            heading="Top topics by commits"
+                            hideHeading
+                            unit="commits"
+                            columns={{ label: 'Topic', value: 'Commits' }}
+                            items={c.topics.top.map((t) => ({
+                                label: t.topic,
+                                value: t.commits,
+                            }))}
+                        />
+                        <TopicTimeline months={c.topics.months} />
+                    </div>
+                </Section>
+            )}
 
             <Section title="Collaboration">
                 <StatGrid>
@@ -633,6 +624,47 @@ const Content = ({
                     />
                 </StatGrid>
             </Section>
+
+            {!!(c.ai.commits || a.dependabotUpdates) && (
+                <Section title="Your little helpers">
+                    {!!c.ai.commits && (
+                        <>
+                            <p>
+                                AI helped you with{' '}
+                                <strong>
+                                    {n(c.ai.commits)}{' '}
+                                    {c.ai.commits === 1 ? 'commit' : 'commits'}
+                                </strong>
+                                , going by the co-authors in your commit
+                                messages.
+                            </p>
+                            <Bars
+                                heading="Commits by AI co-author"
+                                hideHeading
+                                unit="commits"
+                                columns={{
+                                    label: 'Co-author',
+                                    value: 'Commits',
+                                }}
+                                items={c.ai.tools.map((t) => ({
+                                    label: t.name,
+                                    value: t.commits,
+                                }))}
+                            />
+                        </>
+                    )}
+                    {!!a.dependabotUpdates && (
+                        <p>
+                            Dependabot helped you update dependencies{' '}
+                            <strong>
+                                {n(a.dependabotUpdates)}{' '}
+                                {a.dependabotUpdates === 1 ? 'time' : 'times'}
+                            </strong>
+                            , counted by its merged pull requests.
+                        </p>
+                    )}
+                </Section>
+            )}
 
             <Section title="When you code">
                 <div className="flex flex-col gap-10">

@@ -68,7 +68,10 @@ const FILENAMES: Record<string, string> = {
     makefile: 'Makefile',
 }
 
-// dependencies, build output and generated files are not written by hand
+export const LANGUAGE_NAMES = [
+    ...new Set([...Object.values(EXTENSIONS), ...Object.values(FILENAMES)]),
+]
+
 const IGNORED_PATH = new RegExp(
     [
         '(^|/)(node_modules|vendor|dist|build|out|coverage|\\.next|\\.nuxt|\\.svelte-kit|__pycache__|\\.venv|venv|site-packages|bower_components)/',

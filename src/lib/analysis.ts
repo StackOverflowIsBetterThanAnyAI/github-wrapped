@@ -1,7 +1,8 @@
 import { MAX_LANGUAGES } from './config'
-import type { CommitRecord } from './commits'
+import type { CommitRecord, Repo } from './commits'
 import { commitsBetween, DAY_TIMES } from './day-times'
 import { longestBreak } from './streak'
+import { summarizeTopics, type TopicSummary } from './topics'
 
 export type LanguageTotal = { language: string; added: number; deleted: number }
 export type RepositoryTotal = {
@@ -10,6 +11,12 @@ export type RepositoryTotal = {
     commits: number
     added: number
     deleted: number
+}
+export type TopProject = RepositoryTotal & {
+    description: string | null
+    homepageUrl: string | null
+    topics: string[]
+    languages: LanguageTotal[]
 }
 export type CommitRef = {
     repo: string
@@ -51,6 +58,11 @@ export type CodeSummary = {
         shortest: CommitRef | null
     }
     coAuthors: { name: string; commits: number }[]
+    // own commits that name an AI tool as co-author
+    ai: { commits: number; tools: { name: string; commits: number }[] }
+    // most lines written and most own commits; can be the same repository
+    topProjects: { byLines: TopProject | null; byCommits: TopProject | null }
+    topics: TopicSummary
     // days with an own commit or merge
     commitDays: string[]
     // lines written per month (index 0 = January) for each entry of `languages`, same order;
@@ -137,7 +149,30 @@ const summarizeLanguageMonths = (
     return [...rows].map(([language, months]) => ({ language, months }))
 }
 
-export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
+const summarizeTopProject = (
+    top: RepositoryTotal | undefined,
+    commits: CommitRecord[],
+    repositories: Map<string, Repo>
+): TopProject | null => {
+    if (!top) {
+        return null
+    }
+    const info = repositories.get(top.name)
+    return {
+        ...top,
+        description: info?.description || null,
+        homepageUrl: info?.homepageUrl || null,
+        topics: info?.topics ?? [],
+        languages: summarizeLanguages(
+            commits.filter((c) => c.repo === top.name)
+        ).slice(0, 3),
+    }
+}
+
+export const summarizeCommits = (
+    all: CommitRecord[],
+    repositories: Map<string, Repo>
+): CodeSummary => {
     // merges count as activity, but everything about code and messages uses own commits only
     const commits = all.filter((c) => !c.merge)
     const merges = all.length - commits.length
@@ -148,6 +183,8 @@ export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
     const repos = new Map<string, RepositoryTotal>()
     const words = new Map<string, number>()
     const coAuthors = new Map<string, number>()
+    const aiTools = new Map<string, number>()
+    let aiCommits = 0
     let added = 0
     let deleted = 0
     let emojis = 0
@@ -204,6 +241,12 @@ export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
         for (const name of c.coAuthors) {
             coAuthors.set(name, (coAuthors.get(name) ?? 0) + 1)
         }
+        if (c.aiTools.length) {
+            aiCommits++
+        }
+        for (const tool of c.aiTools) {
+            aiTools.set(tool, (aiTools.get(tool) ?? 0) + 1)
+        }
     }
 
     for (const c of all) {
@@ -223,6 +266,12 @@ export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
     }
 
     const languages = summarizeLanguages(commits)
+    const topRepositories = [...repos.values()]
+        .sort((a, b) => b.added - a.added || b.commits - a.commits)
+        .slice(0, 10)
+    const [mostCommits] = [...repos.values()].sort(
+        (a, b) => b.commits - a.commits || b.added - a.added
+    )
 
     return {
         commits: commits.length,
@@ -231,9 +280,7 @@ export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
         deleted,
         languages,
         languageMonths: summarizeLanguageMonths(commits, languages),
-        repositories: [...repos.values()]
-            .sort((a, b) => b.added - a.added || b.commits - a.commits)
-            .slice(0, 10),
+        repositories: topRepositories,
         hours,
         weekdays,
         // same boundaries as the page, which computes them from `hours` itself
@@ -260,6 +307,22 @@ export const summarizeCommits = (all: CommitRecord[]): CodeSummary => {
             shortest: shortest ? ref(shortest) : null,
         },
         coAuthors: topN(coAuthors, 5, (name, commits) => ({ name, commits })),
+        ai: {
+            commits: aiCommits,
+            tools: topN(aiTools, aiTools.size, (name, commits) => ({
+                name,
+                commits,
+            })),
+        },
+        topProjects: {
+            byLines: summarizeTopProject(
+                topRepositories[0],
+                commits,
+                repositories
+            ),
+            byCommits: summarizeTopProject(mostCommits, commits, repositories),
+        },
+        topics: summarizeTopics(commits, repositories),
         commitDays,
     }
 }

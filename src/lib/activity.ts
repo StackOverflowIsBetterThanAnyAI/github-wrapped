@@ -15,6 +15,8 @@ export type Activity = {
         total: number
     }
     mergedPullRequests: number
+    // merged pull requests of Dependabot in the user's own repositories
+    dependabotUpdates: number
     comments: number
     starsReceived: number
     mostStarredRepository: { name: string; stars: number } | null
@@ -95,7 +97,7 @@ const fetchContributions = async (token: string, login: string) => {
     }
 }
 
-const countMergedPullRequests = async (token: string, login: string) => {
+const countMergedPullRequests = async (token: string, filter: string) => {
     const data = await graphql<{ search: { issueCount: number } }>(
         token,
         `
@@ -106,7 +108,7 @@ const countMergedPullRequests = async (token: string, login: string) => {
             }
         `,
         {
-            q: `is:pr author:${login} is:merged merged:${PERIOD_START}..${PERIOD_END}`,
+            q: `is:pr is:merged ${filter} merged:${PERIOD_START}..${PERIOD_END}`,
         }
     )
     return data.search.issueCount
@@ -322,14 +324,21 @@ export const collectActivity = async (
     token: string,
     login: string
 ): Promise<Activity> => {
-    const [base, mergedPullRequests, comments, repos, starsGiven] =
-        await Promise.all([
-            fetchContributions(token, login),
-            countMergedPullRequests(token, login),
-            countComments(token),
-            listOwnRepositories(token),
-            countStarsGiven(token),
-        ])
+    const [
+        base,
+        mergedPullRequests,
+        dependabotUpdates,
+        comments,
+        repos,
+        starsGiven,
+    ] = await Promise.all([
+        fetchContributions(token, login),
+        countMergedPullRequests(token, `author:${login}`),
+        countMergedPullRequests(token, `author:app/dependabot user:${login}`),
+        countComments(token),
+        listOwnRepositories(token),
+        countStarsGiven(token),
+    ])
 
     let starsReceived = 0
     let mostStarredRepository: Activity['mostStarredRepository'] = null
@@ -347,6 +356,7 @@ export const collectActivity = async (
     return {
         ...base,
         mergedPullRequests,
+        dependabotUpdates,
         comments,
         starsReceived,
         mostStarredRepository,

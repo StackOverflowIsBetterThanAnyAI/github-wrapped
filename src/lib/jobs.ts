@@ -29,9 +29,12 @@ const store = globalThis as typeof globalThis & {
 }
 const jobs = (store.__wrappedJobs ??= new Map())
 
+// raised when the report gets new fields, so an older cached report is calculated again
+const REPORT_VERSION = 3
+
 // the end date is part of the key, so moving it never serves a report of the old period
 const keyOf = (session: Session) =>
-    `${session.login.toLowerCase()}-${PERIOD_END}-${session.private ? 'all' : 'public'}`
+    `${session.login.toLowerCase()}-${PERIOD_END}-${session.private ? 'all' : 'public'}-v${REPORT_VERSION}`
 const cacheFile = (key: string) => join(CACHE_DIR, `${key}.json`)
 
 const readCache = async (key: string) => {
@@ -55,14 +58,18 @@ const runJob = async (key: string, session: Session) => {
         // the GitHub API numbers arrive in seconds, so they can already be shown while repositories are cloned
         state.activity = await collectActivity(session.token, viewer.login)
         state.phase = 'repositories'
-        const { commits, repositoriesScanned, repositoriesSkipped } =
-            await collectCommits(
-                session.token,
-                { login: viewer.login, id: viewer.databaseId },
-                (p) => (state.progress = p)
-            )
+        const {
+            commits,
+            repositories,
+            repositoriesScanned,
+            repositoriesSkipped,
+        } = await collectCommits(
+            session.token,
+            { login: viewer.login, id: viewer.databaseId },
+            (p) => (state.progress = p)
+        )
         const report = buildReport(viewer, session.private, state.activity, {
-            ...summarizeCommits(commits),
+            ...summarizeCommits(commits, repositories),
             repositoriesScanned,
             repositoriesSkipped,
         })

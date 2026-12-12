@@ -20,7 +20,7 @@ const main = async () => {
     console.log(
         `activity done after ${((Date.now() - started) / 1000).toFixed(1)} s`
     )
-    const { commits, repositoriesScanned, repositoriesSkipped } =
+    const { commits, repositories, repositoriesScanned, repositoriesSkipped } =
         await collectCommits(
             token,
             { login: viewer.login, id: viewer.databaseId },
@@ -31,7 +31,7 @@ const main = async () => {
     )
 
     const report = buildReport(viewer, true, activity, {
-        ...summarizeCommits(commits),
+        ...summarizeCommits(commits, repositories),
         repositoriesScanned,
         repositoriesSkipped,
     })
