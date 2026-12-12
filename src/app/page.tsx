@@ -13,7 +13,7 @@ const formatDate = (iso: string) =>
 
 export default function Home({ searchParams }: PageProps<'/'>) {
     return (
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-12 px-6 py-12">
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 sm:gap-12 px-6 py-12">
             <header className="flex flex-col gap-3">
                 <h1 className="text-5xl font-bold leading-13">
                     GitHub Wrapped {YEAR}
