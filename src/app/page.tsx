@@ -1,6 +1,8 @@
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { getSession } from '@/lib/auth'
 import { PERIOD_END, PERIOD_START, YEAR } from '@/lib/config'
+import DeleteData from './delete-data'
 import WrappedView from './wrapped-view'
 
 const formatDate = (iso: string) =>
@@ -13,7 +15,7 @@ const formatDate = (iso: string) =>
 
 export default function Home({ searchParams }: PageProps<'/'>) {
     return (
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 sm:gap-12 px-6 py-12">
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 sm:gap-12 px-6 pt-4 pb-12">
             <header className="flex flex-col gap-3">
                 <h1 className="text-5xl font-bold leading-13">
                     GitHub Wrapped {YEAR}
@@ -35,29 +37,33 @@ export default function Home({ searchParams }: PageProps<'/'>) {
 // reads the session cookie, so it is rendered per request while the header is prerendered
 async function Account({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
     const session = await getSession()
-    const { error } = await searchParams
+    const { error, deleted } = await searchParams
 
     return session ? (
         <>
-            <form
-                action="/api/auth/logout"
-                method="post"
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted"
-            >
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
                 <span>
                     Signed in as <strong>{session.login}</strong>
                     {session.private
                         ? ' (including private repositories)'
                         : ' (public repositories only)'}
                 </span>
-                <button className="inline-flex min-h-6 items-center underline underline-offset-2 hover:decoration-2">
-                    Sign out
-                </button>
-            </form>
+                <form action="/api/auth/logout" method="post">
+                    <button className="inline-flex min-h-6 items-center underline underline-offset-2 hover:decoration-2">
+                        Sign out
+                    </button>
+                </form>
+                <DeleteData />
+            </div>
             <WrappedView />
         </>
     ) : (
         <section className="flex flex-col gap-5">
+            {deleted && (
+                <p role="status">
+                    Your data was deleted and you are signed out.
+                </p>
+            )}
             {error && (
                 <p role="alert" className="text-danger">
                     Sign-in failed. Please try again.
@@ -80,7 +86,14 @@ async function Account({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
                 scope, which also includes write access. We only read:
                 repositories are cloned briefly, analysed and deleted right
                 away. Your token is only stored encrypted in your browser
-                cookie.
+                cookie. More in the{' '}
+                <Link
+                    href="/privacy"
+                    className="underline underline-offset-2 hover:decoration-2"
+                >
+                    privacy policy
+                </Link>
+                .
             </p>
         </section>
     )

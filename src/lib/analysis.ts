@@ -57,7 +57,6 @@ export type CodeSummary = {
         longest: CommitRef | null
         shortest: CommitRef | null
     }
-    coAuthors: { name: string; commits: number }[]
     // own commits that name an AI tool as co-author
     ai: { commits: number; tools: { name: string; commits: number }[] }
     // most lines written and most own commits; can be the same repository
@@ -182,7 +181,6 @@ export const summarizeCommits = (
     const perDay = new Map<string, number>()
     const repos = new Map<string, RepositoryTotal>()
     const words = new Map<string, number>()
-    const coAuthors = new Map<string, number>()
     const aiTools = new Map<string, number>()
     let aiCommits = 0
     let added = 0
@@ -237,9 +235,6 @@ export const summarizeCommits = (
                 continue
             }
             words.set(word, (words.get(word) ?? 0) + 1)
-        }
-        for (const name of c.coAuthors) {
-            coAuthors.set(name, (coAuthors.get(name) ?? 0) + 1)
         }
         if (c.aiTools.length) {
             aiCommits++
@@ -306,7 +301,6 @@ export const summarizeCommits = (
             longest: longest ? ref(longest) : null,
             shortest: shortest ? ref(shortest) : null,
         },
-        coAuthors: topN(coAuthors, 5, (name, commits) => ({ name, commits })),
         ai: {
             commits: aiCommits,
             tools: topN(aiTools, aiTools.size, (name, commits) => ({

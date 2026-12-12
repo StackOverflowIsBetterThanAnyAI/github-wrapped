@@ -17,6 +17,11 @@ A year in review for GitHub, in the style of Spotify Wrapped. Period: January 1 
 
 To test without the website: `GITHUB_TOKEN=<token> npm run analyze` writes the report to `.cache/cli-report.json`.
 
+## Queue and stored data
+
+- At most `WRAPPED_MAX_JOBS` analyses run at the same time, everyone else waits in a queue (`src/lib/jobs.ts`). The queue lives in memory, so the app must run as a single instance.
+- Reports are stored in `.cache/` and deleted after 30 days, or right away with "Delete my data". A report from before the end of the period is calculated again on the first visit after it.
+
 ## Hosting
 
 Cloning takes minutes for larger accounts, so the app needs a long-running Node server (`npm run build && npm start`, e.g. in a container), not serverless functions. Results are cached in `.cache/`.

@@ -27,6 +27,15 @@ export const activeDays = (report: Pick<Report, 'activity' | 'code'>) => [
     ...report.code.commitDays,
 ]
 
+// noon UTC on the day after the period, when its last day is over in every time zone
+const PERIOD_OVER = Date.parse(`${PERIOD_END}T12:00:00Z`) + 24 * 60 * 60 * 1000
+
+// calculated before the period was over, so the last days can be missing
+export const isOutdated = (
+    report: Pick<Report, 'generatedAt'>,
+    now = Date.now()
+) => now >= PERIOD_OVER && Date.parse(report.generatedAt) < PERIOD_OVER
+
 export const buildReport = (
     user: { login: string; name: string | null; avatarUrl: string },
     includesPrivate: boolean,

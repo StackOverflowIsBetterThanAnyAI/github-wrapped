@@ -21,7 +21,6 @@ export type CommitRecord = {
     private: boolean
     date: string
     subject: string
-    coAuthors: string[]
     aiTools: string[]
     added: number
     deleted: number
@@ -45,7 +44,7 @@ type RepoNode = Omit<Repo, 'topics'> & {
     repositoryTopics: { nodes: { topic: { name: string } }[] }
 }
 
-const CONCURRENCY = 4
+const CONCURRENCY = Math.max(Number(process.env.WRAPPED_CONCURRENCY) || 4, 1)
 const FROM = `${PERIOD_START}T00:00:00Z`
 // December 1 of the previous year
 const CLONE_SINCE = `${Number(PERIOD_START.slice(0, 4)) - 1}-12-01`
@@ -158,9 +157,6 @@ const parseLog = (
             private: repo.isPrivate,
             date,
             subject,
-            coAuthors: coAuthors
-                .map((t) => t.replace(/\s*<.*>$/, '').trim())
-                .filter(Boolean),
             aiTools: [
                 ...new Set(
                     coAuthors
@@ -202,7 +198,8 @@ export const analyseRepository = async (
     token: string,
     repo: Repo,
     workDir: string,
-    emails: Set<string>
+    emails: Set<string>,
+    signal?: AbortSignal
 ) => {
     const dir = join(workDir, repo.nameWithOwner.replace('/', '__'))
     const config: [string, string][] = [['credential.helper', '']]
@@ -235,7 +232,7 @@ export const analyseRepository = async (
                 `https://github.com/${repo.nameWithOwner}.git`,
                 dir,
             ],
-            { env, maxBuffer: 64 * 1024 ** 2 }
+            { env, signal, maxBuffer: 64 * 1024 ** 2 }
         )
         const { stdout } = await run(
             'git',
@@ -248,7 +245,7 @@ export const analyseRepository = async (
                 ...IGNORED_BRANCHES.map((b) => `--exclude=${b}`),
                 '--branches',
             ],
-            { cwd: dir, env, maxBuffer: 1024 ** 3 }
+            { cwd: dir, env, signal, maxBuffer: 1024 ** 3 }
         )
         // git lists the commits whose parents were cut off in the file "shallow"
         const boundary = new Set(
@@ -268,7 +265,8 @@ export const analyseRepository = async (
 export const collectCommits = async (
     token: string,
     viewer: { login: string; id: number },
-    onProgress: (p: Progress) => void = () => {}
+    onProgress: (p: Progress) => void = () => {},
+    { signal }: { signal?: AbortSignal } = {}
 ) => {
     const [repos, emails] = await Promise.all([
         listRepositories(token),
@@ -283,10 +281,16 @@ export const collectCommits = async (
     try {
         let next = 0
         const worker = async () => {
-            while (next < todo.length) {
+            while (next < todo.length && !signal?.aborted) {
                 const repo = todo[next++]
                 results.push(
-                    await analyseRepository(token, repo, workDir, emails)
+                    await analyseRepository(
+                        token,
+                        repo,
+                        workDir,
+                        emails,
+                        signal
+                    )
                 )
                 progress.done++
                 onProgress({ ...progress })
@@ -296,6 +300,7 @@ export const collectCommits = async (
     } finally {
         await rm(workDir, { recursive: true, force: true })
     }
+    signal?.throwIfAborted()
 
     // the same commit can be in a fork and its upstream; a rebased branch can exist next to the old one
     const seen = new Set<string>()

@@ -8,6 +8,7 @@ import type { JobState } from '@/lib/jobs'
 import { activeDays } from '@/lib/report'
 import { longestBreak } from '@/lib/streak'
 import LanguageHeatmap from './language-heatmap'
+import ShareCard from './share-card'
 import TopProject from './top-project'
 import TopicTimeline from './topic-timeline'
 
@@ -346,6 +347,9 @@ const announcement = (state: JobState | null) => {
     if (state.status === 'done') {
         return 'Your year in review is ready.'
     }
+    if (state.status === 'queued') {
+        return `Waiting for a free slot, position ${state.position} in the queue.`
+    }
     if (state.phase === 'activity') {
         return 'Fetching your contributions from GitHub…'
     }
@@ -366,7 +370,7 @@ export default function WrappedView() {
 
     // loads once right away, then polls every 2 seconds while the analysis is running
     useEffect(() => {
-        if (state && state.status !== 'running') {
+        if (state && !['queued', 'running'].includes(state.status)) {
             return
         }
         const timer = setTimeout(() => load(), state ? 2000 : 0)
@@ -412,6 +416,22 @@ const Content = ({
                 >
                     Try again
                 </button>
+            </div>
+        )
+    }
+
+    if (state.status === 'queued') {
+        return (
+            <div aria-hidden="true" className="flex flex-col gap-4">
+                <p>
+                    Many people are looking back at their year right now. You
+                    are number {n(state.position)} in the queue.
+                </p>
+                <LoadingDots />
+                <p className="text-sm text-muted">
+                    You can close this page and come back later, your place in
+                    the queue is kept.
+                </p>
             </div>
         )
     }
@@ -780,6 +800,10 @@ const Content = ({
                 {!!c.messages.topWords.length && (
                     <TopWords words={c.messages.topWords} />
                 )}
+            </Section>
+
+            <Section title="Share your year">
+                <ShareCard report={r} />
             </Section>
 
             <button

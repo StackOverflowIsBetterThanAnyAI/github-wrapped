@@ -21,3 +21,6 @@ export const IGNORED_BRANCHES = [
     'imgbot',
     'gh-pages',
 ]
+
+// reports are deleted from the server after this time
+export const REPORT_DAYS = 30
