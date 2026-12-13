@@ -24,4 +24,11 @@ To test without the website: `GITHUB_TOKEN=<token> npm run analyze` writes the r
 
 ## Hosting
 
-Cloning takes minutes for larger accounts, so the app needs a long-running Node server (`npm run build && npm start`, e.g. in a container), not serverless functions. Results are cached in `.cache/`.
+Cloning takes minutes for larger accounts, so the app needs a long-running server, not serverless functions. The `Dockerfile` contains everything, including `git`, and runs as a web service on [Render](https://render.com). It needs these environment variables:
+
+- `APP_URL`: `https://<your-site>`, without a trailing slash
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: from a second OAuth App with the redirect URI `https://<your-site>/api/auth/callback`
+- `SESSION_SECRET`: a new one, not the local one
+- `CONTACT_EMAIL`: shown on the privacy page
+
+Files are lost on every restart; the reports are then calculated again. The year is set in the `Dockerfile`.
