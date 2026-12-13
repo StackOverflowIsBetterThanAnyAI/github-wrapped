@@ -82,13 +82,6 @@ const ShareCard = ({ report }: { report: Report }) => {
                     Download SVG
                 </button>
             </div>
-            <p className="text-sm text-muted">
-                The card has the colors of the current light or dark mode. It is
-                created in your browser and only shared if you share it. Names
-                of private repositories never appear on it.
-                {report.includesPrivate &&
-                    ' The favorite topic and commit word can come from them, though.'}
-            </p>
             <p role="status" className="text-sm empty:sr-only">
                 {message}
             </p>
