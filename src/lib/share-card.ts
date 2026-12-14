@@ -149,10 +149,10 @@ export const renderShareCard = (report: Report, theme: CardTheme = 'dark') => {
     const right = LEFT_COLUMN + 64
     // four rows fit next to the languages
     const fact = (item: Fact, x: number, row: number, maxLength: number) => {
-        const y = 346 + row * 66
+        const y = 346 + row * 69
         return [
             text(x, y, 20, item.label, { color: colors.muted }),
-            text(x, y + 30, 26, shorten(item.value, maxLength), {
+            text(x, y + 33, 26, shorten(item.value, maxLength), {
                 bold: true,
             }),
         ]
