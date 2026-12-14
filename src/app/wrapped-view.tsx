@@ -737,7 +737,9 @@ const Content = ({
                                     {hour}:00
                                 </span>
                             ))}
-                            <span className="absolute right-0">23:00</span>
+                            <span className="absolute right-0 max-[384px]:hidden">
+                                23:00
+                            </span>
                         </div>
                     </div>
                     <table className="sr-only">
