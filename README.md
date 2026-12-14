@@ -1,34 +1,46 @@
 # My Coding Year
 
-A year in review for GitHub, in the style of Spotify Wrapped. Period: January 1 to December 14 of the year, the same for everyone.
+Your year on GitHub on one page: what you wrote, when you wrote it and what you worked on. Sign in with GitHub and get your personal review of the year, with a card to share.
 
-## What is calculated
+**[Open My Coding Year](https://my-coding-year.onrender.com)**
 
-- **GitHub API** (`src/lib/activity.ts`): contribution calendar, issues, pull requests (opened and merged), reviews, comments, stars received and given, new repositories, merged Dependabot pull requests
-- **Git** (`src/lib/commits.ts`): every repository with pushes in the period is cloned with `--shallow-since`, **all branches** except bot branches (`dependabot/*`, `renovate/*`, …). Own commits are matched by verified email addresses; duplicates from forks and rebases are removed.
-- **Analysis** (`src/lib/analysis.ts`): top 10 languages by lines written, top projects by lines and by commits, hours and weekdays, highlights, commit messages, topics per month (from the repository topics, weighted by own commits), commits with an AI tool as co-author (`src/lib/ai-tools.ts`)
-- **Streak** (`src/lib/streak.ts`): a day counts if GitHub's contribution calendar shows a contribution **or** there is an own commit on any branch.
+The review covers January 1 to December 14. The period is the same for everyone, so streaks are comparable.
 
-## Setup
+## What you get
 
-1. Create an **OAuth App** at https://github.com/settings/developers with the redirect URI `http://localhost:3000/api/auth/callback`
-2. Copy `.env.example` to `.env.local` and fill in client ID, client secret and `SESSION_SECRET`
-3. `npm install` and `npm run dev`
+- **Streak:** your longest streak, your active days and the streak you end the year with
+- **Code:** lines written and deleted, and your top 10 languages
+- **Top projects:** the one with the most lines and the one with the most commits
+- **Languages and topics over the year:** what you were into, month by month
+- **Collaboration:** pull requests, reviews, issues, comments and stars
+- **Your little helpers:** commits with an AI tool such as Claude or GitHub Copilot as co-author, and updates by Dependabot
+- **When you code:** your hours, times of day and weekdays
+- **Highlights:** first and last commit, busiest day, biggest commit and longest break
+- **Commit messages:** your shortest and longest message and your most used words
+- **A card to share:** as PNG or SVG, in light or dark colors
 
-To test without the website: `GITHUB_TOKEN=<token> npm run analyze` writes the report to `.cache/cli-report.json`.
+## What counts
 
-## Queue and stored data
+- **All branches count**, not only the default branch. Branches of bots are left out.
+- **Only your own commits count**, recognized by your verified email addresses. Commits that exist twice, e.g. in a fork or after a rebase, count once.
+- **Merge commits** count as activity, but not for lines, messages or times of day.
+- **A day belongs to the streak** if GitHub shows a contribution or you made a commit on any branch.
 
-- At most `WRAPPED_MAX_JOBS` analyses run at the same time, everyone else waits in a queue (`src/lib/jobs.ts`). The queue lives in memory, so the app must run as a single instance.
-- Reports are stored in `.cache/` and deleted after 30 days, or right away with "Delete my data". A report from before the end of the period is calculated again on the first visit after it.
+## Privacy
 
-## Hosting
+- Private repositories are only included if you choose that when you sign in. Their names never appear on the card.
+- Repositories are only read: they are cloned for the analysis and deleted right after it.
+- Reports are deleted after 30 days, or right away with "Delete my data".
+- There is no tracking and no advertising.
 
-Cloning takes minutes for larger accounts, so the app needs a long-running server, not serverless functions. The `Dockerfile` contains everything, including `git`, and runs as a web service on [Render](https://render.com). It needs these environment variables:
+More on the [privacy page](https://my-coding-year.onrender.com/privacy).
 
-- `APP_URL`: `https://<your-site>`, without a trailing slash
-- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: from a second OAuth App with the redirect URI `https://<your-site>/api/auth/callback`
-- `SESSION_SECRET`: a new one, not the local one
-- `CONTACT_EMAIL`: shown on the privacy page
+## Accessibility
 
-Files are lost on every restart; the reports are then calculated again. The year is set in the `Dockerfile`.
+The site is built to meet WCAG 2.2 AA. Every change is checked in light and dark mode by the [Full Accessibility Audit](https://github.com/StackOverflowIsBetterThanAnyAI/full-accessibility-audit).
+
+## Good to know
+
+The site runs on a small server. It may take a moment to wake up, and the analysis takes a few minutes if you have many repositories. If several people use it at once, you see your place in the queue.
+
+This is a private, non-commercial project and not affiliated with GitHub. Built with Next.js, React and Tailwind CSS.
