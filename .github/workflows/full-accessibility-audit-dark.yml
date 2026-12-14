@@ -16,5 +16,5 @@ jobs:
         name: Full Accessibility Audit
         uses: StackOverflowIsBetterThanAnyAI/full-accessibility-audit/.github/workflows/full-accessibility-audit.yml@master
         with:
-            app_port: "3000"
-            start_command: "npx tsx scripts/audit/start.ts dark"
+            app_port: '3000'
+            start_command: 'npx tsx scripts/audit/start.ts dark'
