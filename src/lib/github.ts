@@ -1,6 +1,6 @@
 const HEADERS = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'github-wrapped',
+    'User-Agent': 'my-coding-year',
 }
 
 export type PageInfo = { hasNextPage: boolean; endCursor: string | null }

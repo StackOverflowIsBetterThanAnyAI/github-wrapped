@@ -276,7 +276,7 @@ export const collectCommits = async (
     const progress = { done: 0, total: todo.length }
     onProgress({ ...progress })
 
-    const workDir = await mkdtemp(join(tmpdir(), 'github-wrapped-'))
+    const workDir = await mkdtemp(join(tmpdir(), 'my-coding-year-'))
     const results: CommitRecord[][] = []
     try {
         let next = 0

@@ -18,7 +18,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 sm:gap-12 px-6 pt-4 pb-12">
             <header className="flex flex-col gap-3">
                 <h1 className="text-5xl font-bold leading-13">
-                    GitHub Wrapped {YEAR}
+                    My Coding Year {YEAR}
                 </h1>
                 <p className="text-muted">
                     Your year on GitHub, {formatDate(PERIOD_START)} to{' '}
@@ -69,6 +69,17 @@ async function Account({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
                     Sign-in failed. Please try again.
                 </p>
             )}
+            <div className="flex flex-col gap-3">
+                <p>
+                    See what you did on GitHub this year: your languages, top
+                    projects, longest streak, highlights and a card to share.
+                </p>
+                <p>
+                    You sign in on github.com, so this site never sees your
+                    password. It is a private open source project and{' '}
+                    <strong>not affiliated with GitHub</strong>.
+                </p>
+            </div>
             <a
                 href="/api/auth/login"
                 className="rounded-lg bg-zinc-900 px-4 py-2 text-center font-medium text-white transition-colors hover:bg-zinc-700 active:bg-zinc-600 motion-reduce:transition-none dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:active:bg-zinc-400"

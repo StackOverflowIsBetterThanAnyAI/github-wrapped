@@ -6,8 +6,8 @@ import ExternalLinkIcon from '@/components/external-link-icon'
 import { REPORT_DAYS } from '@/lib/config'
 
 export const metadata: Metadata = {
-    title: 'Privacy – GitHub Wrapped',
-    description: 'Which data GitHub Wrapped uses, why and for how long',
+    title: 'Privacy - My Coding Year',
+    description: 'Which data My Coding Year uses, why and for how long',
 }
 
 const LINK = 'underline underline-offset-2 hover:decoration-2'
@@ -61,7 +61,7 @@ export default function Privacy() {
                 <h1 className="text-4xl leading-tight font-bold">Privacy</h1>
                 <p>
                     <Link href="/" className={LINK}>
-                        Back to GitHub Wrapped
+                        Back to My Coding Year
                     </Link>
                 </p>
             </header>

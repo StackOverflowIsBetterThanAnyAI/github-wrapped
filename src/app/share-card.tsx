@@ -43,7 +43,7 @@ const ShareCard = ({ report }: { report: Report }) => {
             `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderShareCard(report, theme))}`,
         [report, theme]
     )
-    const name = `github-wrapped-${report.year}-${report.login}`
+    const name = `my-coding-year-${report.year}-${report.login}`
 
     const save = async (type: 'svg' | 'png') => {
         try {

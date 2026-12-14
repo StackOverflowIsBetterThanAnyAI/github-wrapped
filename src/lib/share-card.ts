@@ -121,7 +121,7 @@ export const shareFacts = (report: Report) => {
 export const shareText = (report: Report) => {
     const { stats, languages, projects, favorites } = shareFacts(report)
     return [
-        `GitHub Wrapped ${report.year} of ${report.login}: ${stats.map((s) => `${s.value} ${s.label}`).join(', ')}.`,
+        `My Coding Year ${report.year} of ${report.login}: ${stats.map((s) => `${s.value} ${s.label}`).join(', ')}.`,
         languages.length &&
             `Top languages: ${languages.map((l) => l.language).join(', ')}.`,
         ...[...projects, ...favorites].map((d) => `${d.label}: ${d.value}.`),
@@ -163,7 +163,7 @@ export const renderShareCard = (report: Report, theme: CardTheme = 'dark') => {
         `<title id="title">${escape(shareText(report))}</title>`,
         `<rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${colors.background}"/>`,
         `<rect width="${CARD_WIDTH}" height="8" fill="${colors.accent}"/>`,
-        text(MARGIN, 108, 52, `GitHub Wrapped ${report.year}`, { bold: true }),
+        text(MARGIN, 108, 52, `My Coding Year ${report.year}`, { bold: true }),
         text(MARGIN, 152, 26, shorten(`@${report.login}`, 60), {
             color: colors.muted,
         }),

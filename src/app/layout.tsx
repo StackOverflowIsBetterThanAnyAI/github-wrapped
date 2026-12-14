@@ -15,8 +15,9 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-    title: 'GitHub Wrapped',
-    description: 'Your year in review on GitHub',
+    title: 'My Coding Year',
+    description:
+        'Your languages, top projects, streak and highlights of the year. An independent open source project, not affiliated with GitHub.',
 }
 
 const THEME_SCRIPT = `try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t}}catch{}`

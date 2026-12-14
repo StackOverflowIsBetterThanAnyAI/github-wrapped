@@ -1,4 +1,4 @@
-# GitHub Wrapped
+# My Coding Year
 
 A year in review for GitHub, in the style of Spotify Wrapped. Period: January 1 to December 14 of the year, the same for everyone.
 
