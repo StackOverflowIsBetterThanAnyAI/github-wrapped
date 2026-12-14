@@ -358,30 +358,57 @@ const announcement = (state: JobState | null) => {
         : 'Looking for your repositories…'
 }
 
+const CONNECTION_LOST = 'The server does not respond. Trying again…'
+
 export default function WrappedView() {
     const [state, setState] = useState<JobState | null>(null)
 
+    const [failure, setFailure] = useState<{
+        method: 'GET' | 'POST'
+        count: number
+    } | null>(null)
+
     const load = useCallback(async (method: 'GET' | 'POST' = 'GET') => {
-        const res = await fetch('/api/wrapped', { method })
-        if (res.ok) {
+        try {
+            const res = await fetch('/api/wrapped', { method })
+            // the session has expired: the page then shows the sign-in again
+            if (res.status === 401) {
+                window.location.reload()
+                return
+            }
+            if (!res.ok) {
+                throw new Error(`request failed: ${res.status}`)
+            }
             setState(await res.json())
+            setFailure(null)
+        } catch {
+            setFailure((last) => ({ method, count: (last?.count ?? 0) + 1 }))
         }
     }, [])
 
-    // loads once right away, then polls every 2 seconds while the analysis is running
+    // loads once right away, then polls every 2 seconds while the analysis is running;
+    // after a failure it waits a little longer each time, up to 10 seconds
     useEffect(() => {
+        if (failure) {
+            const timer = setTimeout(
+                () => load(failure.method),
+                Math.min(failure.count * 2000, 10_000)
+            )
+            return () => clearTimeout(timer)
+        }
         if (state && !['queued', 'running'].includes(state.status)) {
             return
         }
         const timer = setTimeout(() => load(), state ? 2000 : 0)
         return () => clearTimeout(timer)
-    }, [state, load])
+    }, [state, failure, load])
 
     return (
         <div className="flex flex-col gap-14">
             <p role="status" className="sr-only">
-                {announcement(state)}
+                {failure ? CONNECTION_LOST : announcement(state)}
             </p>
+            {failure && <p aria-hidden="true">{CONNECTION_LOST}</p>}
             <Content state={state} load={load} />
         </div>
     )
