@@ -57,6 +57,8 @@ const REPORT_VERSION = 4
 const keyOf = (session: Session) =>
     `${session.id}-${PERIOD_END}-${session.private ? 'all' : 'public'}-v${REPORT_VERSION}`
 const cacheFile = (key: string) => join(CACHE_DIR, `${key}.json`)
+// for the mock report of the accessibility audit
+export const cacheFileName = (session: Session) => `${keyOf(session)}.json`
 
 const readCache = async (key: string) => {
     try {
