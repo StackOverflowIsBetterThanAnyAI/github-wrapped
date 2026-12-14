@@ -707,7 +707,7 @@ const Content = ({
                                 {n(a.dependabotUpdates)}{' '}
                                 {a.dependabotUpdates === 1 ? 'time' : 'times'}
                             </strong>
-                            , counted by its merged pull requests.
+                            !
                         </p>
                     )}
                 </Section>
